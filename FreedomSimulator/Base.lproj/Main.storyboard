@@ -1,0 +1,383 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.Cocoa.Storyboard.XIB" version="3.0" toolsVersion="23727" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" useAutolayout="YES" initialViewController="B8D-0N-5wS">
+    <dependencies>
+        <deployment identifier="macosx"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="23727"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <!--Application-->
+        <scene sceneID="JPo-4y-FX3">
+            <objects>
+                <application id="hnw-xV-0zn" sceneMemberID="viewController">
+                    <menu key="mainMenu" title="Main Menu" systemMenu="main" id="AYu-sK-qS6">
+                        <items>
+                            <menuItem title="Freedom Simulator" id="1Xt-HY-uBw">
+                                <modifierMask key="keyEquivalentModifierMask"/>
+                                <menu key="submenu" title="Freedom Simulator" systemMenu="apple" id="uQy-DD-JDr">
+                                    <items>
+                                        <menuItem title="About Freedom Simulator" id="5kV-Vb-QxS">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="orderFrontStandardAboutPanel:" target="Ady-hI-5gd" id="Exp-CZ-Vem"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem isSeparatorItem="YES" id="VOq-y0-SEH"/>
+                                        <menuItem title="Hide Freedom Simulator" keyEquivalent="h" id="Olw-nP-bQN">
+                                            <connections>
+                                                <action selector="hide:" target="Ady-hI-5gd" id="PnN-Uc-m68"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Hide Others" keyEquivalent="h" id="Vdr-fp-XzO">
+                                            <modifierMask key="keyEquivalentModifierMask" option="YES" command="YES"/>
+                                            <connections>
+                                                <action selector="hideOtherApplications:" target="Ady-hI-5gd" id="VT4-aY-XCT"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Show All" id="Kd2-mp-pUS">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="unhideAllApplications:" target="Ady-hI-5gd" id="Dhg-Le-xox"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem isSeparatorItem="YES" id="kCx-OE-vgT"/>
+                                        <menuItem title="Quit Freedom Simulator" keyEquivalent="q" id="4sb-4s-VLi">
+                                            <connections>
+                                                <action selector="terminate:" target="Ady-hI-5gd" id="Te7-pn-YzF"/>
+                                            </connections>
+                                        </menuItem>
+                                    </items>
+                                </menu>
+                            </menuItem>
+                            <menuItem title="View" id="H8h-7b-M4v">
+                                <modifierMask key="keyEquivalentModifierMask"/>
+                                <menu key="submenu" title="View" id="HyV-fh-RgO">
+                                    <items>
+                                        <menuItem title="Enter Full Screen" keyEquivalent="f" id="4J7-dP-txa">
+                                            <modifierMask key="keyEquivalentModifierMask" control="YES" command="YES"/>
+                                            <connections>
+                                                <action selector="toggleFullScreen:" target="Ady-hI-5gd" id="dU3-MA-1Rq"/>
+                                            </connections>
+                                        </menuItem>
+                                    </items>
+                                </menu>
+                            </menuItem>
+                            <menuItem title="Window" id="aUF-d1-5bR">
+                                <modifierMask key="keyEquivalentModifierMask"/>
+                                <menu key="submenu" title="Window" systemMenu="window" id="Td7-aD-5lo">
+                                    <items>
+                                        <menuItem title="Minimize" keyEquivalent="m" id="OY7-WF-poV">
+                                            <connections>
+                                                <action selector="performMiniaturize:" target="Ady-hI-5gd" id="VwT-WD-YiU"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Zoom" id="R4o-n2-Eq4">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="performZoom:" target="Ady-hI-5gd" id="DIl-cC-cCs"/>
+                                            </connections>
+                                        </menuItem>
+                                    </items>
+                                </menu>
+                            </menuItem>
+                        </items>
+                    </menu>
+                    <connections>
+                        <outlet property="delegate" destination="Voe-Tx-rLC" id="PrD-fu-P6m"/>
+                    </connections>
+                </application>
+                <customObject id="Voe-Tx-rLC" customClass="AppDelegate" customModule="FreedomSimulator" customModuleProvider="target"/>
+                <customObject id="YLy-65-1bz" customClass="NSFontManager"/>
+                <customObject id="Ady-hI-5gd" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="75" y="0.0"/>
+        </scene>
+        <!--Window Controller-->
+        <scene sceneID="R2V-B0-nI4">
+            <objects>
+                <windowController id="B8D-0N-5wS" sceneMemberID="viewController">
+                    <window key="window" title="Freedom WebView Simulator" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" animationBehavior="default" id="IQv-IB-iLA">
+                        <windowPositionMask key="initialPositionMask" leftStrut="YES" rightStrut="YES" topStrut="YES" bottomStrut="YES"/>
+                        <rect key="contentRect" x="196" y="240" width="1200" height="800"/>
+                        <rect key="screenRect" x="0.0" y="0.0" width="1680" height="1027"/>
+                        <view key="contentView" wantsLayer="YES" id="IQv-window-content">
+                            <rect key="frame" x="0.0" y="0.0" width="1200" height="800"/>
+                            <autoresizingMask key="autoresizingMask"/>
+                        </view>
+                    </window>
+                    <connections>
+                        <segue destination="XfG-lQ-9wD" kind="relationship" relationship="window.shadowedContentViewController" id="cq9-FD-Zil"/>
+                    </connections>
+                </windowController>
+                <customObject id="Oky-zY-oP4" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="75" y="250"/>
+        </scene>
+        <!--View Controller-->
+        <scene sceneID="hIz-AP-VOD">
+            <objects>
+                <viewController id="XfG-lQ-9wD" customClass="ViewController" customModule="FreedomSimulator" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" wantsLayer="YES" id="m2S-Jp-Qdl">
+                        <rect key="frame" x="0.0" y="0.0" width="1200" height="800"/>
+                        <autoresizingMask key="autoresizingMask"/>
+                        <subviews>
+                            <textField focusRingType="none" verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" translatesAutoresizingMaskIntoConstraints="NO" id="URL-tf-field">
+                                <rect key="frame" x="20" y="761" width="400" height="21"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="400" id="URL-width"/>
+                                </constraints>
+                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" placeholderString="Enter URL (e.g., http://localhost:5173)" id="URL-tf-cell">
+                                    <font key="font" metaFont="system"/>
+                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                </textFieldCell>
+                                <connections>
+                                    <action selector="loadButtonClicked" target="XfG-lQ-9wD" id="URL-action"/>
+                                </connections>
+                            </textField>
+                            <button verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="load-button">
+                                <rect key="frame" x="421" y="755" width="94" height="32"/>
+                                <buttonCell key="cell" type="push" title="Load" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="load-button-cell">
+                                    <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                    <font key="font" metaFont="system"/>
+                                </buttonCell>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="80" id="load-width"/>
+                                </constraints>
+                                <connections>
+                                    <action selector="loadButtonClicked" target="XfG-lQ-9wD" id="load-action"/>
+                                </connections>
+                            </button>
+                            <view translatesAutoresizingMaskIntoConstraints="NO" id="webview-container">
+                                <rect key="frame" x="20" y="20" width="880" height="723"/>
+                            </view>
+                            <box title="Freedom Mock Controls" translatesAutoresizingMaskIntoConstraints="NO" id="control-panel">
+                                <rect key="frame" x="917" y="-384" width="266" height="384"/>
+                                <view key="contentView" id="panel-content">
+                                    <rect key="frame" x="4" y="5" width="258" height="364"/>
+                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                    <subviews>
+                                        <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="delay-label">
+                                            <rect key="frame" x="8" y="338" width="113" height="16"/>
+                                            <textFieldCell key="cell" lineBreakMode="clipping" title="Token Delay (ms):" id="delay-label-cell">
+                                                <font key="font" metaFont="system"/>
+                                                <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                            </textFieldCell>
+                                        </textField>
+                                        <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="delay-value">
+                                            <rect key="frame" x="127" y="338" width="35" height="16"/>
+                                            <textFieldCell key="cell" lineBreakMode="clipping" title="1000" id="delay-value-cell">
+                                                <font key="font" metaFont="system"/>
+                                                <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                            </textFieldCell>
+                                        </textField>
+                                        <slider verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="delay-slider">
+                                            <rect key="frame" x="8" y="307" width="77" height="28"/>
+                                            <sliderCell key="cell" continuous="YES" state="on" alignment="left" maxValue="5000" doubleValue="1000" tickMarkPosition="below" sliderType="linear" id="delay-slider-cell"/>
+                                            <connections>
+                                                <action selector="sliderChanged" target="XfG-lQ-9wD" id="delay-action"/>
+                                            </connections>
+                                        </slider>
+                                        <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="failure-label">
+                                            <rect key="frame" x="8" y="277" width="104" height="16"/>
+                                            <textFieldCell key="cell" lineBreakMode="clipping" title="Failure Rate (%):" id="failure-label-cell">
+                                                <font key="font" metaFont="system"/>
+                                                <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                            </textFieldCell>
+                                        </textField>
+                                        <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="failure-value">
+                                            <rect key="frame" x="118" y="277" width="13" height="16"/>
+                                            <textFieldCell key="cell" lineBreakMode="clipping" title="0" id="failure-value-cell">
+                                                <font key="font" metaFont="system"/>
+                                                <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                            </textFieldCell>
+                                        </textField>
+                                        <slider verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="failure-slider">
+                                            <rect key="frame" x="8" y="246" width="77" height="28"/>
+                                            <sliderCell key="cell" continuous="YES" state="on" alignment="left" maxValue="100" tickMarkPosition="below" sliderType="linear" id="failure-slider-cell"/>
+                                            <connections>
+                                                <action selector="sliderChanged" target="XfG-lQ-9wD" id="failure-action"/>
+                                            </connections>
+                                        </slider>
+                                        <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="format-label">
+                                            <rect key="frame" x="8" y="216" width="91" height="16"/>
+                                            <textFieldCell key="cell" lineBreakMode="clipping" title="Token Format:" id="format-label-cell">
+                                                <font key="font" metaFont="system"/>
+                                                <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                            </textFieldCell>
+                                        </textField>
+                                        <popUpButton verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="format-popup">
+                                            <rect key="frame" x="7" y="187" width="80" height="25"/>
+                                            <popUpButtonCell key="cell" type="push" title="JWT" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" state="on" borderStyle="borderAndBezel" imageScaling="proportionallyDown" inset="2" selectedItem="jwt-item" id="format-popup-cell">
+                                                <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
+                                                <font key="font" metaFont="message"/>
+                                                <menu key="menu" id="format-menu">
+                                                    <items>
+                                                        <menuItem title="JWT" state="on" id="jwt-item"/>
+                                                        <menuItem title="Simple" id="simple-item"/>
+                                                        <menuItem title="UUID" id="uuid-item"/>
+                                                    </items>
+                                                </menu>
+                                            </popUpButtonCell>
+                                        </popUpButton>
+                                        <button verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="test-auth-button">
+                                            <rect key="frame" x="3" y="144" width="129" height="32"/>
+                                            <buttonCell key="cell" type="push" title="🔐 Test Auth" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="test-auth-cell">
+                                                <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                                <font key="font" metaFont="system"/>
+                                            </buttonCell>
+                                            <constraints>
+                                                <constraint firstAttribute="width" constant="115" id="test-auth-width"/>
+                                            </constraints>
+                                            <connections>
+                                                <action selector="testAuthClicked" target="XfG-lQ-9wD" id="test-auth-action"/>
+                                            </connections>
+                                        </button>
+                                        <button verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="test-failure-button">
+                                            <rect key="frame" x="128" y="144" width="129" height="32"/>
+                                            <buttonCell key="cell" type="push" title="❌ Test Failure" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="test-failure-cell">
+                                                <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                                <font key="font" metaFont="system"/>
+                                            </buttonCell>
+                                            <constraints>
+                                                <constraint firstAttribute="width" constant="115" id="test-failure-width"/>
+                                            </constraints>
+                                            <connections>
+                                                <action selector="testFailureClicked" target="XfG-lQ-9wD" id="test-failure-action"/>
+                                            </connections>
+                                        </button>
+                                    </subviews>
+                                    <constraints>
+                                        <constraint firstItem="delay-label" firstAttribute="leading" secondItem="panel-content" secondAttribute="leading" constant="10" id="delay-label-leading"/>
+                                        <constraint firstItem="delay-label" firstAttribute="top" secondItem="panel-content" secondAttribute="top" constant="10" id="delay-label-top"/>
+                                        <constraint firstItem="delay-slider" firstAttribute="leading" secondItem="panel-content" secondAttribute="leading" constant="10" id="delay-slider-leading"/>
+                                        <constraint firstItem="delay-slider" firstAttribute="top" secondItem="delay-label" secondAttribute="bottom" constant="5" id="delay-slider-top"/>
+                                        <constraint firstItem="delay-slider" firstAttribute="trailing" secondItem="panel-content" secondAttribute="trailing" constant="-10" id="delay-slider-trailing"/>
+                                        <constraint firstItem="delay-value" firstAttribute="centerY" secondItem="delay-label" secondAttribute="centerY" id="delay-value-center"/>
+                                        <constraint firstItem="delay-value" firstAttribute="leading" secondItem="delay-label" secondAttribute="trailing" constant="10" id="delay-value-leading"/>
+                                        <constraint firstItem="failure-label" firstAttribute="leading" secondItem="panel-content" secondAttribute="leading" constant="10" id="failure-label-leading"/>
+                                        <constraint firstItem="failure-label" firstAttribute="top" secondItem="delay-slider" secondAttribute="bottom" constant="20" id="failure-label-top"/>
+                                        <constraint firstItem="failure-slider" firstAttribute="leading" secondItem="panel-content" secondAttribute="leading" constant="10" id="failure-slider-leading"/>
+                                        <constraint firstItem="failure-slider" firstAttribute="top" secondItem="failure-label" secondAttribute="bottom" constant="5" id="failure-slider-top"/>
+                                        <constraint firstItem="failure-slider" firstAttribute="trailing" secondItem="panel-content" secondAttribute="trailing" constant="-10" id="failure-slider-trailing"/>
+                                        <constraint firstItem="failure-value" firstAttribute="centerY" secondItem="failure-label" secondAttribute="centerY" id="failure-value-center"/>
+                                        <constraint firstItem="failure-value" firstAttribute="leading" secondItem="failure-label" secondAttribute="trailing" constant="10" id="failure-value-leading"/>
+                                        <constraint firstItem="format-label" firstAttribute="leading" secondItem="panel-content" secondAttribute="leading" constant="10" id="format-label-leading"/>
+                                        <constraint firstItem="format-label" firstAttribute="top" secondItem="failure-slider" secondAttribute="bottom" constant="20" id="format-label-top"/>
+                                        <constraint firstItem="format-popup" firstAttribute="leading" secondItem="panel-content" secondAttribute="leading" constant="10" id="format-popup-leading"/>
+                                        <constraint firstItem="format-popup" firstAttribute="top" secondItem="format-label" secondAttribute="bottom" constant="5" id="format-popup-top"/>
+                                        <constraint firstItem="format-popup" firstAttribute="trailing" secondItem="panel-content" secondAttribute="trailing" constant="-10" id="format-popup-trailing"/>
+                                        <constraint firstItem="test-auth-button" firstAttribute="leading" secondItem="panel-content" secondAttribute="leading" constant="10" id="test-auth-leading"/>
+                                        <constraint firstItem="test-auth-button" firstAttribute="top" secondItem="format-popup" secondAttribute="bottom" constant="20" id="test-auth-top"/>
+                                        <constraint firstItem="test-failure-button" firstAttribute="centerY" secondItem="test-auth-button" secondAttribute="centerY" id="test-failure-center"/>
+                                        <constraint firstItem="test-failure-button" firstAttribute="leading" secondItem="test-auth-button" secondAttribute="trailing" constant="10" id="test-failure-leading"/>
+                                        <constraint firstItem="test-failure-button" firstAttribute="trailing" secondItem="panel-content" secondAttribute="trailing" constant="-10" id="test-failure-trailing"/>
+                                    </constraints>
+                                </view>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="380" id="panel-height"/>
+                                    <constraint firstAttribute="width" constant="260" id="panel-width"/>
+                                </constraints>
+                            </box>
+                            <box title="Console Log" translatesAutoresizingMaskIntoConstraints="NO" id="console-panel">
+                                <rect key="frame" x="917" y="16" width="266" height="364"/>
+                                <view key="contentView" id="console-content">
+                                    <rect key="frame" x="4" y="5" width="258" height="344"/>
+                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                    <subviews>
+                                        <scrollView horizontalLineScroll="10" horizontalPageScroll="10" verticalLineScroll="10" verticalPageScroll="10" hasHorizontalScroller="NO" usesPredominantAxisScrolling="NO" translatesAutoresizingMaskIntoConstraints="NO" id="console-scroll">
+                                            <rect key="frame" x="5" y="25" width="248" height="294"/>
+                                            <clipView key="contentView" drawsBackground="NO" copiesOnScroll="NO" id="console-clip">
+                                                <rect key="frame" x="1" y="1" width="246" height="292"/>
+                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                <subviews>
+                                                    <textView importsGraphics="NO" verticallyResizable="YES" usesFontPanel="YES" findStyle="panel" continuousSpellChecking="YES" allowsUndo="YES" usesRuler="YES" allowsNonContiguousLayout="YES" quoteSubstitution="YES" dashSubstitution="YES" spellingCorrection="YES" smartInsertDelete="YES" id="console-text">
+                                                        <rect key="frame" x="0.0" y="0.0" width="246" height="292"/>
+                                                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                        <size key="minSize" width="246" height="292"/>
+                                                        <size key="maxSize" width="463" height="10000000"/>
+                                                        <color key="insertionPointColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                    </textView>
+                                                </subviews>
+                                            </clipView>
+                                            <scroller key="horizontalScroller" hidden="YES" wantsLayer="YES" horizontalHuggingPriority="750" verticalHuggingPriority="750" doubleValue="1" horizontal="YES" id="console-h-scroller">
+                                                <rect key="frame" x="-100" y="-100" width="87" height="18"/>
+                                                <autoresizingMask key="autoresizingMask"/>
+                                            </scroller>
+                                            <scroller key="verticalScroller" wantsLayer="YES" verticalHuggingPriority="750" doubleValue="1" horizontal="NO" id="console-v-scroller">
+                                                <rect key="frame" x="231" y="1" width="16" height="292"/>
+                                                <autoresizingMask key="autoresizingMask"/>
+                                            </scroller>
+                                        </scrollView>
+                                        <button verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="clear-console-button">
+                                            <rect key="frame" x="4" y="-2" width="92" height="31"/>
+                                            <buttonCell key="cell" type="push" title="Clear" bezelStyle="rounded" alignment="center" controlSize="small" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="clear-console-cell">
+                                                <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                                <font key="font" metaFont="smallSystem"/>
+                                            </buttonCell>
+                                            <constraints>
+                                                <constraint firstAttribute="height" constant="20" id="clear-height"/>
+                                                <constraint firstAttribute="width" constant="80" id="clear-width"/>
+                                            </constraints>
+                                            <connections>
+                                                <action selector="clearConsoleClicked" target="XfG-lQ-9wD" id="clear-action"/>
+                                            </connections>
+                                        </button>
+                                    </subviews>
+                                    <constraints>
+                                        <constraint firstItem="clear-console-button" firstAttribute="bottom" secondItem="console-content" secondAttribute="bottom" constant="-5" id="clear-bottom"/>
+                                        <constraint firstItem="clear-console-button" firstAttribute="leading" secondItem="console-content" secondAttribute="leading" constant="10" id="clear-leading"/>
+                                        <constraint firstItem="console-scroll" firstAttribute="bottom" secondItem="console-content" secondAttribute="bottom" constant="-25" id="scroll-bottom"/>
+                                        <constraint firstItem="console-scroll" firstAttribute="leading" secondItem="console-content" secondAttribute="leading" constant="5" id="scroll-leading"/>
+                                        <constraint firstItem="console-scroll" firstAttribute="top" secondItem="console-content" secondAttribute="top" constant="25" id="scroll-top"/>
+                                        <constraint firstItem="console-scroll" firstAttribute="trailing" secondItem="console-content" secondAttribute="trailing" constant="-5" id="scroll-trailing"/>
+                                    </constraints>
+                                </view>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="360" id="console-height"/>
+                                    <constraint firstAttribute="width" constant="260" id="console-width"/>
+                                </constraints>
+                            </box>
+                        </subviews>
+                        <constraints>
+                            <constraint firstItem="console-panel" firstAttribute="bottom" secondItem="m2S-Jp-Qdl" secondAttribute="bottom" constant="-20" id="console-bottom"/>
+                            <constraint firstItem="console-panel" firstAttribute="trailing" secondItem="m2S-Jp-Qdl" secondAttribute="trailing" constant="-20" id="console-trailing"/>
+                            <constraint firstItem="load-button" firstAttribute="centerY" secondItem="URL-tf-field" secondAttribute="centerY" id="load-center"/>
+                            <constraint firstItem="load-button" firstAttribute="leading" secondItem="URL-tf-field" secondAttribute="trailing" constant="8" id="load-leading"/>
+                            <constraint firstItem="control-panel" firstAttribute="top" secondItem="console-panel" secondAttribute="bottom" constant="20" id="panel-top"/>
+                            <constraint firstItem="control-panel" firstAttribute="trailing" secondItem="m2S-Jp-Qdl" secondAttribute="trailing" constant="-20" id="panel-trailing"/>
+                            <constraint firstItem="URL-tf-field" firstAttribute="leading" secondItem="m2S-Jp-Qdl" secondAttribute="leading" constant="20" id="url-leading"/>
+                            <constraint firstItem="URL-tf-field" firstAttribute="top" secondItem="m2S-Jp-Qdl" secondAttribute="top" constant="18" id="url-top"/>
+                            <constraint firstItem="webview-container" firstAttribute="bottom" secondItem="m2S-Jp-Qdl" secondAttribute="bottom" constant="-20" id="webview-bottom"/>
+                            <constraint firstItem="webview-container" firstAttribute="leading" secondItem="m2S-Jp-Qdl" secondAttribute="leading" constant="20" id="webview-leading"/>
+                            <constraint firstItem="webview-container" firstAttribute="top" secondItem="URL-tf-field" secondAttribute="bottom" constant="18" id="webview-top"/>
+                            <constraint firstItem="control-panel" firstAttribute="leading" secondItem="webview-container" secondAttribute="trailing" constant="20" id="webview-trailing"/>
+                        </constraints>
+                    </view>
+                    <connections>
+                        <outlet property="clearConsoleButton" destination="clear-console-button" id="clear-outlet"/>
+                        <outlet property="consoleTextView" destination="console-text" id="console-outlet"/>
+                        <outlet property="failureRateLabel" destination="failure-value" id="failure-label-outlet"/>
+                        <outlet property="failureRateSlider" destination="failure-slider" id="failure-slider-outlet"/>
+                        <outlet property="loadButton" destination="load-button" id="load-outlet"/>
+                        <outlet property="testAuthButton" destination="test-auth-button" id="test-auth-outlet"/>
+                        <outlet property="testFailureButton" destination="test-failure-button" id="test-failure-outlet"/>
+                        <outlet property="tokenDelayLabel" destination="delay-value" id="delay-label-outlet"/>
+                        <outlet property="tokenDelaySlider" destination="delay-slider" id="delay-slider-outlet"/>
+                        <outlet property="tokenFormatPopup" destination="format-popup" id="format-outlet"/>
+                        <outlet property="urlTextField" destination="URL-tf-field" id="url-outlet"/>
+                        <outlet property="webViewContainer" destination="webview-container" id="webview-container-outlet"/>
+                    </connections>
+                </viewController>
+                <customObject id="rPt-NT-nkX" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="75" y="655"/>
+        </scene>
+    </scenes>
+</document>

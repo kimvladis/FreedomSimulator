@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//Users/kimvladis/GitHub/Choco/ai-front/**)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
