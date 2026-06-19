@@ -1,0 +1,19 @@
+// Development Configuration
+// Build Settings
+//
+// Copy this file to `Development.xcconfig` and fill in FREEDOM_API_KEY.
+// The real Development.xcconfig is gitignored (contains a secret).
+
+// API Configuration
+FREEDOM_API_ENDPOINT = https:/$()/ai-chat.chocodev.kz/api/auth/generate-token
+FREEDOM_API_KEY = REPLACE_ME
+FREEDOM_USE_NATIVE_FETCH = true
+
+// App Configuration
+PRODUCT_BUNDLE_IDENTIFIER = com.freedom-simulator.ios
+APP_DISPLAY_NAME = Freedom (Dev)
+
+// Build Settings
+SWIFT_OPTIMIZATION_LEVEL = -Onone
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym

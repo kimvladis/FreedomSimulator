@@ -11,10 +11,16 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
     private let tokenFormat: String
     private let apiEndpoint: String?
     private let apiKey: String?
+    private let userData: [String: String]
 
     private var webView: WKWebView!
     private let freedomBridge = FreedomBridge()
     private let locationManager = CLLocationManager()
+    private var splashScreen: SplashScreenView?
+    private var splashScreenHidden = false
+    private var webAppControlledSplash = false // Track if web app controls splash
+    private var closeButton: UIButton?
+    private var emergencyCloseTimer: Timer?
 
     static let sharedProcessPool = WKProcessPool()
 
@@ -24,7 +30,8 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
          tokenFormat: String,
          apiEndpoint: String?,
          apiKey: String?,
-         useNativeFetch: Bool) {
+         useNativeFetch: Bool,
+         userData: [String: String] = [:]) {
         self.initialURL = initialURL
         self.tokenDelay = tokenDelay
         self.failureRate = failureRate
@@ -32,6 +39,7 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
         self.apiEndpoint = apiEndpoint
         self.apiKey = apiKey
         self.useNativeFetch = useNativeFetch
+        self.userData = userData
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .fullScreen
         modalTransitionStyle = .coverVertical
@@ -40,10 +48,267 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
+    
+    // MARK: - Memory Management
+    
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        
+        // Cleanup when the view controller is being dismissed
+        if isBeingDismissed || isMovingFromParent {
+            logToConsole("🧹 Starting WebView cleanup on dismiss", type: .info)
+            cleanupWebView()
+        }
+    }
+    
+    private func cleanupWebView() {
+        guard let webView = webView else { return }
+        
+        logToConsole("🔄 Cleaning up WebView instance...", type: .info)
+        
+        // Stop all loading
+        webView.stopLoading()
+        
+        // Remove message handlers to prevent retain cycles
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: "freedomLog")
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: "freedomNative")
+        
+        // Remove all user scripts
+        webView.configuration.userContentController.removeAllUserScripts()
+        
+        // Clear delegates to prevent retain cycles
+        webView.navigationDelegate = nil
+        webView.uiDelegate = nil
+        webView.scrollView.delegate = nil
+        
+        // Remove from superview
+        webView.removeFromSuperview()
+        
+        // Clean up close button
+        closeButton?.layer.removeAllAnimations()
+        closeButton?.removeFromSuperview()
+        closeButton = nil
+        
+        // Clean up splash screen
+        splashScreen?.removeFromSuperview()
+        splashScreen = nil
+        
+        // Cancel emergency timer
+        cancelEmergencyCloseTimer()
+        
+        // Clear reference
+        self.webView = nil
+        
+        logToConsole("✅ WebView cleanup completed", type: .success)
+    }
+    
+    deinit {
+        logToConsole("💀 FullscreenWebViewController deallocating", type: .info)
+        cleanupWebView()
+    }
+    
+    // MARK: - UI Setup
+    
+    private func setupCloseButton() {
+        // Use custom type to avoid system tinting conflicts
+        let closeBtn = UIButton(type: .custom)
+        closeBtn.translatesAutoresizingMaskIntoConstraints = false
+        closeBtn.addTarget(self, action: #selector(closeButtonTapped), for: .touchUpInside)
+        
+        // Initially hidden - will be shown if web app doesn't control splash
+        closeBtn.alpha = 0
+        closeBtn.isHidden = true
+        
+        // Create Liquid Glass effect (Real iOS 26+ implementation)
+        if #available(iOS 26.0, *) {
+            // Use real Liquid Glass API - UIGlassEffect (iOS 26+)
+            let glassEffect = UIGlassEffect()
+            glassEffect.tintColor = UIColor.white.withAlphaComponent(0.15)
+            glassEffect.isInteractive = true
+            
+            let glassView = UIVisualEffectView(effect: glassEffect)
+            glassView.layer.cornerRadius = 20
+            glassView.clipsToBounds = true
+            glassView.translatesAutoresizingMaskIntoConstraints = false
+            glassView.isUserInteractionEnabled = false
+            
+            // Create content view for the button text inside glass effect
+            let contentView = UIView()
+            contentView.translatesAutoresizingMaskIntoConstraints = false
+            contentView.backgroundColor = .clear
+            contentView.isUserInteractionEnabled = false
+            
+            let buttonLabel = UILabel()
+            buttonLabel.text = "✕"
+            buttonLabel.font = UIFont.systemFont(ofSize: 18, weight: .bold)
+            buttonLabel.textColor = .white
+            buttonLabel.textAlignment = .center
+            buttonLabel.translatesAutoresizingMaskIntoConstraints = false
+            
+            // Add shadow for better visibility on glass
+            buttonLabel.layer.shadowColor = UIColor.black.cgColor
+            buttonLabel.layer.shadowOffset = CGSize(width: 0, height: 1)
+            buttonLabel.layer.shadowRadius = 2
+            buttonLabel.layer.shadowOpacity = 0.3
+            
+            glassView.contentView.addSubview(contentView)
+            contentView.addSubview(buttonLabel)
+            
+            closeBtn.insertSubview(glassView, at: 0)
+            
+            NSLayoutConstraint.activate([
+                // Glass view constraints
+                glassView.topAnchor.constraint(equalTo: closeBtn.topAnchor),
+                glassView.leadingAnchor.constraint(equalTo: closeBtn.leadingAnchor),
+                glassView.trailingAnchor.constraint(equalTo: closeBtn.trailingAnchor),
+                glassView.bottomAnchor.constraint(equalTo: closeBtn.bottomAnchor),
+                
+                // Content view constraints
+                contentView.topAnchor.constraint(equalTo: glassView.contentView.topAnchor),
+                contentView.leadingAnchor.constraint(equalTo: glassView.contentView.leadingAnchor),
+                contentView.trailingAnchor.constraint(equalTo: glassView.contentView.trailingAnchor),
+                contentView.bottomAnchor.constraint(equalTo: glassView.contentView.bottomAnchor),
+                
+                // Label constraints
+                buttonLabel.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+                buttonLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor)
+            ])
+            
+        } else {
+            // Lightweight glass fallback: a single blur + thin border + label.
+            // The previous version stacked two UIVisualEffectViews, a reflection
+            // CAGradientLayer, a tint, and two border views which tanked FPS
+            // (especially in the simulator).
+            let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
+            blurView.layer.cornerRadius = 20
+            blurView.clipsToBounds = true
+            blurView.translatesAutoresizingMaskIntoConstraints = false
+            blurView.isUserInteractionEnabled = false
+            blurView.layer.borderWidth = 0.5
+            blurView.layer.borderColor = UIColor.white.withAlphaComponent(0.25).cgColor
+
+            let buttonLabel = UILabel()
+            buttonLabel.text = "✕"
+            buttonLabel.font = UIFont.systemFont(ofSize: 18, weight: .bold)
+            buttonLabel.textColor = .white
+            buttonLabel.textAlignment = .center
+            buttonLabel.translatesAutoresizingMaskIntoConstraints = false
+            buttonLabel.isUserInteractionEnabled = false
+
+            closeBtn.insertSubview(blurView, at: 0)
+            blurView.contentView.addSubview(buttonLabel)
+
+            NSLayoutConstraint.activate([
+                blurView.topAnchor.constraint(equalTo: closeBtn.topAnchor),
+                blurView.leadingAnchor.constraint(equalTo: closeBtn.leadingAnchor),
+                blurView.trailingAnchor.constraint(equalTo: closeBtn.trailingAnchor),
+                blurView.bottomAnchor.constraint(equalTo: closeBtn.bottomAnchor),
+
+                buttonLabel.centerXAnchor.constraint(equalTo: blurView.contentView.centerXAnchor),
+                buttonLabel.centerYAnchor.constraint(equalTo: blurView.contentView.centerYAnchor)
+            ])
+        }
+        
+        // Touch events handling: Use standard UIButton highlights instead of manual transform 
+        // to prevent hit-testing bugs when scaled out of bounds.
+        closeBtn.showsTouchWhenHighlighted = true
+        
+        view.addSubview(closeBtn)
+        self.closeButton = closeBtn
+        
+        NSLayoutConstraint.activate([
+            closeBtn.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 10),
+            closeBtn.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 10),
+            closeBtn.widthAnchor.constraint(equalToConstant: 40),
+            closeBtn.heightAnchor.constraint(equalToConstant: 40)
+        ])
+    }
+    
+    @objc private func closeButtonTapped() {
+        logToConsole("🔙 User tapped close button", type: .info)
+        
+        dismiss(animated: true) {
+            self.logToConsole("✅ WebView dismissed successfully", type: .success)
+        }
+    }
+    
+    private func showCloseButton() {
+        guard let button = closeButton else { return }
+        
+        logToConsole("👆 Showing close button (web app didn't control splash)", type: .info)
+        
+        // Always make sure it's on top of WKWebView and other elements
+        view.bringSubviewToFront(button)
+        button.isHidden = false
+        
+        // Liquid Glass-style appearance animation
+        UIView.animate(withDuration: 0.4, delay: 0, usingSpringWithDamping: 0.8, initialSpringVelocity: 0.3, options: [.allowUserInteraction], animations: {
+            button.alpha = 1.0
+            button.transform = CGAffineTransform(scaleX: 1.0, y: 1.0)
+        }, completion: nil)
+        
+        // Add subtle glow effect for glass appearance
+        if #available(iOS 26.0, *) {
+            // Real Liquid Glass already has interactive properties
+            button.layer.shadowColor = UIColor.white.cgColor
+            button.layer.shadowOffset = CGSize(width: 0, height: 0)
+            button.layer.shadowRadius = 12
+            button.layer.shadowOpacity = 0.4
+        } else {
+            // Enhanced glow for fallback implementation
+            button.layer.shadowColor = UIColor.white.cgColor
+            button.layer.shadowOffset = CGSize(width: 0, height: 0)
+            button.layer.shadowRadius = 8
+            button.layer.shadowOpacity = 0.3
+        }
+    }
+    
+
+    
+    private func hideCloseButton() {
+        guard let button = closeButton else { return }
+        
+        UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.9, initialSpringVelocity: 0, options: [], animations: {
+            button.alpha = 0.0
+            button.transform = CGAffineTransform(scaleX: 0.8, y: 0.8)
+        }, completion: { _ in
+            button.isHidden = true
+            button.transform = .identity
+            
+            // Remove glow effect
+            button.layer.shadowOpacity = 0
+        })
+    }
+    
+    // MARK: - Public Methods
+    
+    /// Force show close button (for emergency cases)
+    func forceShowCloseButton() {
+        logToConsole("🚨 Force showing close button", type: .warning)
+        showCloseButton()
+    }
+    
+    private func startEmergencyCloseTimer() {
+        // Show close button after 30 seconds as emergency fallback
+        emergencyCloseTimer = Timer.scheduledTimer(withTimeInterval: 30.0, repeats: false) { [weak self] _ in
+            guard let self = self else { return }
+            
+            if self.closeButton?.isHidden == true {
+                self.logToConsole("🚨 Emergency close button activation after 30 seconds", type: .warning)
+                self.showCloseButton()
+            }
+        }
+    }
+    
+    private func cancelEmergencyCloseTimer() {
+        emergencyCloseTimer?.invalidate()
+        emergencyCloseTimer = nil
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
+        
         // Request runtime permissions needed by web content
         setupPermissions()
 
@@ -51,6 +316,8 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
         let config = WKWebViewConfiguration()
         config.processPool = FullscreenWebViewController.sharedProcessPool
         config.websiteDataStore = .default()
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
         webView = WKWebView(frame: .zero, configuration: config)
         if #available(iOS 16.4, *) {
             webView.isInspectable = true
@@ -65,6 +332,12 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
         ])
+        
+        // Add close button for easy exit
+        setupCloseButton()
+
+        // Show splash screen AFTER webView is added so it appears on top
+        showSplashScreen()
 
         // Bridge
         freedomBridge.delegate = self
@@ -74,7 +347,8 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
             tokenFormat: tokenFormat,
             apiEndpoint: apiEndpoint,
             apiKey: apiKey,
-            useNativeFetch: useNativeFetch
+            useNativeFetch: useNativeFetch,
+            userData: userData
         )
 
         // Message handlers
@@ -88,6 +362,19 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
         // Load
         warnIfInsecureContext(initialURL)
         webView.load(URLRequest(url: initialURL))
+        
+        // Start emergency timer - show close button after 30 seconds regardless
+        startEmergencyCloseTimer()
+    }
+    
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        
+        // Ensure splash screen is visible and on top
+        if let splash = splashScreen, !splashScreenHidden {
+            view.bringSubviewToFront(splash)
+            logToConsole("📱 View appeared - splash screen brought to front", type: .info)
+        }
     }
 
     // Helpers (secure context warnings)
@@ -100,6 +387,30 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
         let scheme = url.scheme?.lowercased()
         if scheme == "http" && !isLocalhostHost(url.host) {
             logToConsole("Microphone APIs require HTTPS in WKWebView. Loaded URL is \(url.absoluteString). navigator.mediaDevices will be unavailable.", type: .warning)
+        }
+    }
+    
+    // MARK: - Splash Screen
+    private func showSplashScreen() {
+        // Reset state
+        splashScreenHidden = false
+        
+        let splash = SplashScreenView(frame: view.bounds)
+        splash.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        splash.startAnimating()
+        view.addSubview(splash)
+        splashScreen = splash
+        
+        logToConsole("🚀 Splash screen displayed", type: .info)
+    }
+    
+    private func hideSplashScreen() {
+        guard !splashScreenHidden, let splash = splashScreen else { return }
+        splashScreenHidden = true
+        
+        logToConsole("🎯 Hiding splash screen", type: .info)
+        splash.hide(animated: true) { [weak self] in
+            self?.splashScreen = nil
         }
     }
 
@@ -238,6 +549,14 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
             guard let data = message.body as? [String: Any], let action = data["action"] as? String else { return }
             if action == "backToApp" {
                 dismiss(animated: true)
+            } else if action == "closeSplashScreen" {
+                logToConsole("Web app requested splash screen close", type: .info)
+                webAppControlledSplash = true
+                hideSplashScreen()
+                // Don't show close button since web app is in control
+                hideCloseButton()
+                // Cancel emergency timer since web app is working properly
+                cancelEmergencyCloseTimer()
             } else if action == "fetchToken" {
                 let endpoint = data["endpoint"] as? String
                 var headers: [String: String] = [:]
@@ -301,6 +620,20 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
                 self.freedomBridge.injectConfigUpdate(into: webView) { ok in
                     self.logToConsole(ok ? "🔄 Synchronized config with page" : "ℹ️ Could not sync config (mock not ready)", type: ok ? .success : .info)
                 }
+                
+                // Give the web app a chance to control the splash screen
+                // If it doesn't close it within 5 seconds, we'll close it automatically
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
+                    if !self.splashScreenHidden {
+                        self.logToConsole("Auto-hiding splash screen after 5 seconds", type: .info)
+                        self.hideSplashScreen()
+                        
+                        // Show close button since web app didn't take control
+                        if !self.webAppControlledSplash {
+                            self.showCloseButton()
+                        }
+                    }
+                }
             } else {
                 self.logToConsole("⚠️ FreedomApp.authorize not detected - ensuring attachment and reinjecting", type: .warning)
                 // Try a quick re-injection of the script for robustness
@@ -311,6 +644,17 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
                     webView.evaluateJavaScript("typeof window.FreedomApp !== 'undefined' && typeof window.FreedomApp.authorize === 'function'") { result2, _ in
                         let available2 = (result2 as? Bool) ?? false
                         self.logToConsole(available2 ? "✅ FreedomApp.authorize restored" : "❌ Still not present", type: available2 ? .success : .error)
+                        
+                        // If still not available, hide splash screen after reasonable delay
+                        if !available2 {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                                self.logToConsole("Auto-hiding splash screen due to setup issues", type: .info)
+                                self.hideSplashScreen()
+                                
+                                // Show close button since web app is not functioning properly
+                                self.showCloseButton()
+                            }
+                        }
                     }
                 }
             }
@@ -341,9 +685,19 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         logToConsole("❌ Navigation failed: \(error.localizedDescription)", type: .error)
+        // Hide splash screen on navigation failure and show close button
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            self.hideSplashScreen()
+            self.showCloseButton()
+        }
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         logToConsole("❌ Provisional navigation failed: \(error.localizedDescription)", type: .error)
+        // Hide splash screen on navigation failure and show close button
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            self.hideSplashScreen()
+            self.showCloseButton()
+        }
     }
 }

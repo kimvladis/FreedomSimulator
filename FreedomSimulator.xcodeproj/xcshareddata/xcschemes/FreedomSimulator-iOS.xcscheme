@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
-   LastUpgradeVersion = "1640"
+   LastUpgradeVersion = "2600"
    version = "1.7">
    <BuildAction
       parallelizeBuildables = "YES"
@@ -58,8 +58,8 @@
          </EnvironmentVariable>
          <EnvironmentVariable
             key = "FREEDOM_API_KEY"
-            value = "4af3707191e850f5375582bf5e518cc1413a531ada02a5d104e2bbd277cc0fbe13da1ac87a14fd42e6bd9c7f72f183e562f8272dea5cdaed3d5d15f4aab162f584491093708de85dc2cd35cbbf360378d6d80eb157a8ca9adf1a6155587c2e9eb926497de18873013a07dc82658b749038fafb57d289c84a6a851d2f557ea227"
-            isEnabled = "YES">
+            value = "REPLACE_ME"
+            isEnabled = "NO">
          </EnvironmentVariable>
       </EnvironmentVariables>
    </LaunchAction>

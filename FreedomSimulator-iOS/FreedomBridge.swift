@@ -28,6 +28,7 @@ class FreedomBridge {
     private var apiEndpoint: String = "https://ai-chat.chocodev.kz/api/auth/generate-token"
     private var apiKey: String = ""
     private var useNativeFetch: Bool = false
+    private var userData: [String: String] = [:]
     
     weak var delegate: FreedomBridgeDelegate?
     
@@ -48,13 +49,14 @@ class FreedomBridge {
         }
     }
     
-    func updateConfig(tokenDelay: Int, failureRate: Int, tokenFormat: String, apiEndpoint: String? = nil, apiKey: String? = nil, useNativeFetch: Bool? = nil) {
+    func updateConfig(tokenDelay: Int, failureRate: Int, tokenFormat: String, apiEndpoint: String? = nil, apiKey: String? = nil, useNativeFetch: Bool? = nil, userData: [String: String]? = nil) {
         self.tokenDelay = tokenDelay
         self.failureRate = failureRate
         self.tokenFormat = tokenFormat
         if let ep = apiEndpoint, !ep.isEmpty { self.apiEndpoint = ep }
         if let key = apiKey, !key.isEmpty { self.apiKey = key }
         if let useNF = useNativeFetch { self.useNativeFetch = useNF }
+        if let data = userData { self.userData = data }
         let masked = self.apiKey.isEmpty ? "(empty)" : "******"
         delegate?.logToConsole("🔧 Updated config: delay=\(tokenDelay)ms, failure=\(failureRate)%, format=\(tokenFormat), endpoint=\(self.apiEndpoint), apiKey=\(masked), useNativeFetch=\(self.useNativeFetch)", type: .info)
     }
@@ -276,7 +278,14 @@ class FreedomBridge {
                 
                 closeSplashScreen: function() {
                     nativeLog('FreedomApp.closeSplashScreen() called', 'info');
-                    // Dummy implementation for simulator
+                    try {
+                        window.webkit.messageHandlers.freedomNative.postMessage({
+                            action: 'closeSplashScreen',
+                            timestamp: Date.now()
+                        });
+                    } catch (e) {
+                        nativeLog('closeSplashScreen bridge not available: ' + e.message, 'warning');
+                    }
                 },
                 
                 dynamicApi: function(method, url, headers, postData) {
@@ -307,7 +316,8 @@ class FreedomBridge {
                 });
             }
             __ensureFreedomAppAPIs();
-            const __freedomAppReattach = setInterval(__ensureFreedomAppAPIs, 1000);
+            // Poll less frequently — 1s pegged the JS thread on the simulator
+            const __freedomAppReattach = setInterval(__ensureFreedomAppAPIs, 5000);
             window.addEventListener('beforeunload', function(){ try { clearInterval(__freedomAppReattach); } catch(_) {} });
             
             // Create window.FreedomWebApp callbacks
@@ -495,11 +505,11 @@ class FreedomBridge {
         if let overrideHeaders = overrideHeaders { headers.merge(overrideHeaders) { _, new in new } }
         for (k, v) in headers { request.setValue(v, forHTTPHeaderField: k) }
 
-        // Set JSON body
+        // Set JSON body using userData from config
         let bodyObj: [String: String] = [
-            "phone": "77023637253",
-            "iin": "910827351299",
-            "full_name": "Vladislav"
+            "phone": userData["phone"] ?? "77777777777",
+            "iin": userData["iin"] ?? "777777777777",
+            "full_name": userData["full_name"] ?? "Tester"
         ]
         if let bodyData = try? JSONSerialization.data(withJSONObject: bodyObj, options: []) {
             request.httpBody = bodyData
@@ -571,6 +581,152 @@ class FreedomBridge {
 
     // Generic native dynamic API call
     func nativeDynamicApi(method: String, urlString: String, headers: [String: String]?, postData: String?, completion: @escaping (Result<String, Error>) -> Void) {
+        
+        // MOCK RESPONSE - Check if URL contains "card" and return mock data
+        if urlString.lowercased().contains("card") {
+            let mockCardsResponse = """
+            [
+              {
+                "id": 985684533,
+                "depId": 3,
+                "cardNumber": "4002********1382",
+                "idn": "000100000000000000000001083098",
+                "balance": 16825.21,
+                "icon": "https://betamy.bankffin.kz/static/images/cards/design/F2.png",
+                "productName": "Super Card",
+                "accounts": [
+                  {
+                    "id": 47058710,
+                    "depId": 3,
+                    "iban": "KZ05551B529818671KZT",
+                    "balance": 15625.31,
+                    "currency": "KZT"
+                  },
+                  {
+                    "id": 47058777,
+                    "depId": 3,
+                    "iban": "KZ38551B529674232USD",
+                    "balance": 0,
+                    "currency": "USD"
+                  },
+                  {
+                    "id": 47058835,
+                    "depId": 3,
+                    "iban": "KZ24551B529672076EUR",
+                    "balance": 0,
+                    "currency": "EUR"
+                  },
+                  {
+                    "id": 47058898,
+                    "depId": 3,
+                    "iban": "KZ92551B529671506RUB",
+                    "balance": 0,
+                    "currency": "RUB"
+                  },
+                  {
+                    "id": 47058970,
+                    "depId": 3,
+                    "iban": "KZ06551B529566255CNY",
+                    "balance": 0,
+                    "currency": "CNY"
+                  },
+                  {
+                    "id": 47059026,
+                    "depId": 3,
+                    "iban": "KZ68551B529563567TRY",
+                    "balance": 0,
+                    "currency": "TRY"
+                  },
+                  {
+                    "id": 47059067,
+                    "depId": 3,
+                    "iban": "KZ46551B529563116AED",
+                    "balance": 0,
+                    "currency": "AED"
+                  }
+                ]
+              }
+            ]
+            """
+            delegate?.logToConsole("🎭 Returning mock cards data", type: .info)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                completion(.success(mockCardsResponse))
+            }
+            return
+        }
+        // END MOCK RESPONSE
+
+        // MOCK RESPONSE - Phone search for money transfer
+        if urlString.lowercased().contains("money-transfer/phone/search") {
+            let mockPhoneSearchResponse = """
+            {
+              "shortName": "Муратали И.",
+              "icon": "https://betamy.bankffin.kz/static/icons/banks/KSNVKZKA.png"
+            }
+            """
+            delegate?.logToConsole("🎭 Returning mock phone search data", type: .info)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                completion(.success(mockPhoneSearchResponse))
+            }
+            return
+        }
+        // END MOCK RESPONSE
+
+        // MOCK RESPONSE - eGov digital documents
+        if urlString.lowercased().contains("egov/digital-documents") {
+            let mockDigitalDocsResponse = """
+            {
+              "type": "DOCUMENTS",
+              "blockName": "Мои документы",
+              "documents": [
+                {
+                  "documentType": "IdentityCard",
+                  "name": "Удостоверение личности",
+                  "documentNumber": "047013347",
+                  "documentUrl": "IdentityCard-18e13e5a-bf6f-4367-b5aa-f142f402b839",
+                  "fileId": "https://betamy.bankffin.kz/file/file/d5e79379-e9f5-461b-b971-5b23c8b2f9e1",
+                  "urlIcon": "https://betamy.bankffin.kz/static/images/digit-docs/IdentityCard.png",
+                  "isExpired": false
+                },
+                {
+                  "documentType": "Passport",
+                  "name": "Паспорт гражданина РК",
+                  "documentNumber": "N13350792",
+                  "documentUrl": "Passport-e1e3fdc0-5aa3-45c1-9e41-519b8b27d73f",
+                  "fileId": "https://betamy.bankffin.kz/file/file/8ee67f33-3ae8-4cab-a4cd-b24976d4aa58",
+                  "urlIcon": "https://betamy.bankffin.kz/static/images/digit-docs/Passport.png",
+                  "isExpired": false
+                }
+              ]
+            }
+            """
+            delegate?.logToConsole("🎭 Returning mock digital documents data", type: .info)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                completion(.success(mockDigitalDocsResponse))
+            }
+            return
+        }
+        // END MOCK RESPONSE
+
+        // MOCK RESPONSE - Mobile payment provider lookup
+        if urlString.lowercased().contains("payment/mobile") {
+            let mockMobilePaymentResponse = """
+            {
+              "providerId": 431,
+              "alias": "Tele2",
+              "minAmount": 100,
+              "maxAmount": 50000,
+              "icon": "https://betamy.bankffin.kz/static/icons/payments/providers/40px/431.png"
+            }
+            """
+            delegate?.logToConsole("🎭 Returning mock mobile payment provider data", type: .info)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                completion(.success(mockMobilePaymentResponse))
+            }
+            return
+        }
+        // END MOCK RESPONSE
+
         guard let url = URL(string: urlString) else {
             completion(.failure(NSError(domain: "FreedomNative", code: -2001, userInfo: [NSLocalizedDescriptionKey: "Invalid URL"])) )
             return
@@ -628,7 +784,17 @@ extension FreedomBridge {
         
         window.FreedomApp = {
             authorize: () => 'minimal-test-token-' + Date.now(),
-            closeSplashScreen: () => console.log('FreedomApp.closeSplashScreen() called (minimal)')
+            closeSplashScreen: function() {
+                console.log('FreedomApp.closeSplashScreen() called (minimal)');
+                try {
+                    window.webkit.messageHandlers.freedomNative.postMessage({
+                        action: 'closeSplashScreen',
+                        timestamp: Date.now()
+                    });
+                } catch (e) {
+                    console.log('closeSplashScreen bridge not available');
+                }
+            }
         };
         
         window.FreedomWebApp = {

@@ -1,0 +1,35 @@
+# macOS
+.DS_Store
+
+# Xcode user-specific state
+xcuserdata/
+*.xcuserstate
+*.xcuserdatad/
+**/xcschememanagement.plist
+**/WorkspaceSettings.xcsettings
+
+# Build output
+DerivedData/
+build/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# IDE
+.idea/
+
+# Signing artifacts / secrets
+*.certSigningRequest
+*.p12
+*.mobileprovision
+
+# Build configs with secrets (use the .example templates)
+Development.xcconfig
+Production.xcconfig
+
+# Finder/Xcode duplicate artifacts (e.g. "File 2.swift", "icon 1.png")
+* 2.*
+* 1.*
+
+# Generated app icons (regenerate from icon-1024.png via convert.sh)
+/icon-*@*.png
