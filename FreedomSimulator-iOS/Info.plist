@@ -45,6 +45,14 @@
 	<string>$(FREEDOM_API_KEY)</string>
 	<key>FreedomUseNativeFetch</key>
 	<string>$(FREEDOM_USE_NATIVE_FETCH)</string>
+	<key>TelegramAuthEnabled</key>
+	<string>$(TELEGRAM_AUTH_ENABLED)</string>
+	<key>TelegramBotUsername</key>
+	<string>$(TELEGRAM_BOT_USERNAME)</string>
+	<key>TelegramStatusEndpoint</key>
+	<string>$(TELEGRAM_STATUS_ENDPOINT)</string>
+	<key>TelegramExchangeEndpoint</key>
+	<string>$(TELEGRAM_EXCHANGE_ENDPOINT)</string>
 	<key>CFBundleDisplayName</key>
 	<string>$(APP_DISPLAY_NAME)</string>
 </dict>

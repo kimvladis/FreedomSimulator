@@ -25,6 +25,25 @@ struct AppConfig {
         let value = infoPlistValue(for: "FreedomUseNativeFetch") ?? "false"
         return value.lowercased() == "true"
     }
+
+    /// Telegram bot username from .xcconfig (without leading @)
+    var telegramBotUsername: String {
+        return infoPlistValue(for: "TelegramBotUsername") ?? ""
+    }
+
+    /// Telegram auth enabled flag (.xcconfig, overridable via `telegramAuthEnabled` UserDefaults key)
+    var telegramAuthEnabled: Bool {
+        if let override = UserDefaults.standard.object(forKey: "telegramAuthEnabled") as? Bool {
+            return override
+        }
+        return (infoPlistValue(for: "TelegramAuthEnabled") ?? "false").lowercased() == "true"
+    }
+
+    /// Whether the Telegram auth flow actually engages: enabled AND a bot username is configured.
+    /// Matches the routing guard in FreedomBridge.nativeFetchToken.
+    var telegramAuthActive: Bool {
+        return telegramAuthEnabled && !telegramBotUsername.isEmpty
+    }
     
     /// App Display Name from .xcconfig
     var appDisplayName: String {

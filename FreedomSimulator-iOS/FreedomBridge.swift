@@ -29,9 +29,17 @@ class FreedomBridge {
     private var apiKey: String = ""
     private var useNativeFetch: Bool = false
     private var userData: [String: String] = [:]
-    
+
+    // Telegram auth configuration (seeded from Info.plist / xcconfig, overridable via env / UserDefaults)
+    private var telegramAuthEnabled: Bool = false
+    private var telegramBotUsername: String = ""
+    private var telegramStatusEndpoint: String = ""
+    private var telegramExchangeEndpoint: String = ""
+    // Retained while a Telegram auth flow is in progress (the flow outlives the local scope).
+    private var telegramAuthService: TelegramAuthService?
+
     weak var delegate: FreedomBridgeDelegate?
-    
+
     init() {
         print("🔗 FreedomBridge initialized")
         // Optionally seed API key from environment variable FREEDOM_API_KEY
@@ -46,6 +54,30 @@ class FreedomBridge {
         if let nf = ProcessInfo.processInfo.environment["FREEDOM_USE_NATIVE_FETCH"], !nf.isEmpty {
             let v = nf.lowercased()
             self.useNativeFetch = (v == "1" || v == "true" || v == "yes" || v == "on")
+        }
+        seedTelegramConfig()
+    }
+
+    /// Telegram auth config comes from the build config (Info.plist via xcconfig); the bot username
+    /// and endpoints are static per environment. `TelegramAuthEnabled` can be overridden at runtime
+    /// via the `telegramAuthEnabled` UserDefaults key (e.g. a debug toggle) or the
+    /// `TELEGRAM_AUTH_ENABLED` env var. The flow only engages when a bot username is present.
+    private func seedTelegramConfig() {
+        let info = Bundle.main.infoDictionary
+        telegramBotUsername = (info?["TelegramBotUsername"] as? String) ?? ""
+        telegramStatusEndpoint = (info?["TelegramStatusEndpoint"] as? String) ?? ""
+        telegramExchangeEndpoint = (info?["TelegramExchangeEndpoint"] as? String) ?? ""
+
+        func truthy(_ s: String?) -> Bool {
+            guard let v = s?.lowercased() else { return false }
+            return v == "1" || v == "true" || v == "yes" || v == "on"
+        }
+        telegramAuthEnabled = truthy(info?["TelegramAuthEnabled"] as? String)
+        if let override = UserDefaults.standard.object(forKey: "telegramAuthEnabled") as? Bool {
+            telegramAuthEnabled = override
+        }
+        if let env = ProcessInfo.processInfo.environment["TELEGRAM_AUTH_ENABLED"], !env.isEmpty {
+            telegramAuthEnabled = truthy(env)
         }
     }
     
@@ -479,6 +511,28 @@ class FreedomBridge {
     
     // Native-side token fetch using URLSession (bypasses WebView/CORS)
     func nativeFetchToken(overrideEndpoint: String? = nil, overrideHeaders: [String: String]? = nil, completion: @escaping (Result<String, Error>) -> Void) {
+        // Telegram auth path: instead of POSTing manually-entered phone/iin, obtain a verified phone
+        // via the Telegram bot and exchange it for a token. The web mini-app still just awaits the
+        // authorize() Promise — this resolves it the same way (no JS / redirect changes).
+        if telegramAuthEnabled, !telegramBotUsername.isEmpty {
+            delegate?.logToConsole("🔐 Routing authorization through Telegram", type: .info)
+            let cfg = TelegramAuthService.Config(
+                botUsername: telegramBotUsername,
+                statusEndpoint: telegramStatusEndpoint,
+                exchangeEndpoint: telegramExchangeEndpoint.isEmpty ? self.apiEndpoint : telegramExchangeEndpoint,
+                apiKey: self.apiKey
+            )
+            let service = TelegramAuthService(config: cfg)
+            self.telegramAuthService = service // retain for the duration of the flow
+            service.authenticate(logger: { [weak self] message, type in
+                self?.delegate?.logToConsole(message, type: type)
+            }) { [weak self] result in
+                self?.telegramAuthService = nil
+                completion(result)
+            }
+            return
+        }
+
         // Simulate failure rate if configured
         let failRoll = Int.random(in: 0..<100)
         if failRoll < self.failureRate {

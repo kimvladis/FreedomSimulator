@@ -9,6 +9,13 @@ FREEDOM_API_ENDPOINT = https:/$()/ai-chat.chocodev.kz/api/auth/generate-token
 FREEDOM_API_KEY = REPLACE_ME
 FREEDOM_USE_NATIVE_FETCH = true
 
+// Telegram Auth (host obtains a verified phone via the Telegram bot instead of manual entry).
+// Leave TELEGRAM_BOT_USERNAME empty to keep the flow off; fill it once the bot exists.
+TELEGRAM_AUTH_ENABLED = true
+TELEGRAM_BOT_USERNAME = freedomAILabsBot
+TELEGRAM_STATUS_ENDPOINT = https:/$()/ai-back.chocodev.kz/api/auth/telegram/status
+TELEGRAM_EXCHANGE_ENDPOINT = https:/$()/ai-back.chocodev.kz/api/auth/telegram/exchange
+
 // App Configuration
 PRODUCT_BUNDLE_IDENTIFIER = com.freedom-simulator.ios
 APP_DISPLAY_NAME = Freedom (Dev)

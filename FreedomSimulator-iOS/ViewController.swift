@@ -319,6 +319,21 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         controlsStack.addArrangedSubview(iinTextField)
         controlsStack.addArrangedSubview(fullNameTextField)
 
+        // With Telegram auth, the phone is shared via the bot and the iin is collected in-bot,
+        // so the manual phone/iin/name fields are unused — hide them and explain why.
+        if AppConfig.shared.telegramAuthActive {
+            phoneTextField.isHidden = true
+            iinTextField.isHidden = true
+            fullNameTextField.isHidden = true
+
+            let telegramInfoLabel = UILabel()
+            telegramInfoLabel.text = "🔐 Auth via Telegram (@\(AppConfig.shared.telegramBotUsername)) — phone/IIN are collected in the bot"
+            telegramInfoLabel.font = .systemFont(ofSize: 13)
+            telegramInfoLabel.textColor = .systemGreen
+            telegramInfoLabel.numberOfLines = 0
+            controlsStack.addArrangedSubview(telegramInfoLabel)
+        }
+
         tokenDelayLabel.text = "Token Delay (ms): 1000"
         tokenDelaySlider.minimumValue = 0
         tokenDelaySlider.maximumValue = 5000
