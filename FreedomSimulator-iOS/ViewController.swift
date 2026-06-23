@@ -10,21 +10,11 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
     private let themeSegmentedControl = UISegmentedControl(items: ["Light", "Dark"])
     private let languageSegmentedControl = UISegmentedControl(items: ["🇰🇿 KK", "🇷🇺 RU", "🇬🇧 EN"])
     private let loadButton = UIButton(type: .system)
-    private let tokenDelaySlider = UISlider()
-    private let tokenDelayLabel = UILabel()
-    private let failureRateSlider = UISlider()
-    private let failureRateLabel = UILabel()
-    private let tokenFormatControl = UISegmentedControl(items: ["JWT", "Simple", "UUID"])
-    private let testAuthButton = UIButton(type: .system)
-    private let testFailureButton = UIButton(type: .system)
-    private let phoneTextField = UITextField()
-    private let iinTextField = UITextField()
-    private let fullNameTextField = UITextField()
+    private let clearCacheButton = UIButton(type: .system)
     private let consoleTextView = UITextView()
     private var webView: WKWebView!
 
     // State
-    private var isPageReady = false
     private var pendingLoads = 0
     private let defaults = UserDefaults.standard
     
@@ -41,7 +31,6 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
     // Effective backend settings for passing into fullscreen controller
     private var effectiveEndpoint: String?
     private var effectiveApiKey: String?
-    private var effectiveUseNative: Bool = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -55,8 +44,7 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         setupWebView()
         setupFreedomBridge()
         loadSettings()
-        updateUIState()
-        
+
         // Apply initial theme
         let isDark = themeSegmentedControl.selectedSegmentIndex == 1
         updateUITheme(isDark: isDark)
@@ -291,7 +279,16 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         loadButton.addTarget(self, action: #selector(loadButtonTapped), for: .touchUpInside)
         topStack.addArrangedSubview(loadButton)
 
-        // Sliders and format
+        // Debug helper: wipe the cached Telegram token + WebView data to re-test auth from scratch.
+        var clearConfig = UIButton.Configuration.bordered()
+        clearConfig.title = "🧹 Clear auth cache"
+        clearConfig.baseForegroundColor = .systemRed
+        clearConfig.cornerStyle = .large
+        clearCacheButton.configuration = clearConfig
+        clearCacheButton.addTarget(self, action: #selector(clearAuthCacheTapped), for: .touchUpInside)
+        topStack.addArrangedSubview(clearCacheButton)
+
+        // Auth is handled entirely by the Telegram bot — no manual fields or mock controls.
         let controlsStack = UIStackView()
         controlsStack.axis = .vertical
         controlsStack.spacing = 8
@@ -299,77 +296,12 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         controlsStack.distribution = .fill
         controlsStack.translatesAutoresizingMaskIntoConstraints = false
 
-        // User data fields (first in stack)
-        phoneTextField.borderStyle = .roundedRect
-        phoneTextField.placeholder = "Phone (e.g., 77777777777)"
-        phoneTextField.keyboardType = .phonePad
-        phoneTextField.autocorrectionType = .no
-        
-        iinTextField.borderStyle = .roundedRect
-        iinTextField.placeholder = "IIN (e.g., 777777777777)"
-        iinTextField.keyboardType = .numberPad
-        iinTextField.autocorrectionType = .no
-        
-        fullNameTextField.borderStyle = .roundedRect
-        fullNameTextField.placeholder = "Full Name (e.g., Tester)"
-        fullNameTextField.autocapitalizationType = .words
-        fullNameTextField.autocorrectionType = .no
-        
-        controlsStack.addArrangedSubview(phoneTextField)
-        controlsStack.addArrangedSubview(iinTextField)
-        controlsStack.addArrangedSubview(fullNameTextField)
-
-        // With Telegram auth, the phone is shared via the bot and the iin is collected in-bot,
-        // so the manual phone/iin/name fields are unused — hide them and explain why.
-        if AppConfig.shared.telegramAuthActive {
-            phoneTextField.isHidden = true
-            iinTextField.isHidden = true
-            fullNameTextField.isHidden = true
-
-            let telegramInfoLabel = UILabel()
-            telegramInfoLabel.text = "🔐 Auth via Telegram (@\(AppConfig.shared.telegramBotUsername)) — phone/IIN are collected in the bot"
-            telegramInfoLabel.font = .systemFont(ofSize: 13)
-            telegramInfoLabel.textColor = .systemGreen
-            telegramInfoLabel.numberOfLines = 0
-            controlsStack.addArrangedSubview(telegramInfoLabel)
-        }
-
-        tokenDelayLabel.text = "Token Delay (ms): 1000"
-        tokenDelaySlider.minimumValue = 0
-        tokenDelaySlider.maximumValue = 5000
-        tokenDelaySlider.value = 1000
-        tokenDelaySlider.addTarget(self, action: #selector(sliderChanged), for: .valueChanged)
-
-        failureRateLabel.text = "Failure Rate (%): 0"
-        failureRateSlider.minimumValue = 0
-        failureRateSlider.maximumValue = 100
-        failureRateSlider.value = 0
-        failureRateSlider.addTarget(self, action: #selector(sliderChanged), for: .valueChanged)
-
-        tokenFormatControl.selectedSegmentIndex = 0
-        tokenFormatControl.addTarget(self, action: #selector(tokenFormatChanged), for: .valueChanged)
-
-        let buttonsStack = UIStackView()
-        buttonsStack.axis = .horizontal
-        buttonsStack.spacing = 12
-        buttonsStack.alignment = .fill
-        buttonsStack.distribution = .fillEqually
-        buttonsStack.translatesAutoresizingMaskIntoConstraints = false
-
-        testAuthButton.setTitle("🔐 Test Auth", for: .normal)
-        testAuthButton.addTarget(self, action: #selector(testAuthTapped), for: .touchUpInside)
-        testFailureButton.setTitle("❌ Test Failure", for: .normal)
-        testFailureButton.addTarget(self, action: #selector(testFailureTapped), for: .touchUpInside)
-
-        buttonsStack.addArrangedSubview(testAuthButton)
-        buttonsStack.addArrangedSubview(testFailureButton)
-
-        controlsStack.addArrangedSubview(tokenDelayLabel)
-        controlsStack.addArrangedSubview(tokenDelaySlider)
-        controlsStack.addArrangedSubview(failureRateLabel)
-        controlsStack.addArrangedSubview(failureRateSlider)
-        controlsStack.addArrangedSubview(tokenFormatControl)
-        controlsStack.addArrangedSubview(buttonsStack)
+        let telegramInfoLabel = UILabel()
+        telegramInfoLabel.text = "🔐 Auth via Telegram (@\(AppConfig.shared.telegramBotUsername)) — phone/IIN are collected in the bot"
+        telegramInfoLabel.font = .systemFont(ofSize: 13)
+        telegramInfoLabel.textColor = .systemGreen
+        telegramInfoLabel.numberOfLines = 0
+        controlsStack.addArrangedSubview(telegramInfoLabel)
 
         // Container stack (without console) with border only
         let container = UIStackView(arrangedSubviews: [topStack, controlsStack])
@@ -462,49 +394,21 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         let env = ProcessInfo.processInfo.environment
         let envEndpoint = env["FREEDOM_API_ENDPOINT"]
         let envApiKey = env["FREEDOM_API_KEY"]
-        let envUseNative = env["FREEDOM_USE_NATIVE_FETCH"]
         let savedEndpoint = defaults.string(forKey: "apiEndpoint")
         let savedApiKey = defaults.string(forKey: "apiKey")
-        let savedUseNative = defaults.object(forKey: "useNativeFetch") as? Bool
         let effectiveEndpoint = (envEndpoint?.isEmpty == false) ? envEndpoint : savedEndpoint
         let effectiveApiKey = (envApiKey?.isEmpty == false) ? envApiKey : savedApiKey
-        let effectiveUseNative: Bool? = {
-            if let val = envUseNative, !val.isEmpty {
-                let v = val.lowercased()
-                return (v == "1" || v == "true" || v == "yes" || v == "on")
-            }
-            return savedUseNative
-        }()
-        let userData: [String: String] = [
-            "phone": phoneTextField.text ?? "77777777777",
-            "iin": iinTextField.text ?? "777777777777",
-            "full_name": fullNameTextField.text ?? "Tester"
-        ]
         freedomBridge.updateConfig(
-            tokenDelay: Int(tokenDelaySlider.value),
-            failureRate: Int(failureRateSlider.value),
-            tokenFormat: tokenFormatControl.titleForSegment(at: tokenFormatControl.selectedSegmentIndex) ?? "JWT",
             apiEndpoint: effectiveEndpoint,
-            apiKey: effectiveApiKey,
-            useNativeFetch: effectiveUseNative,
-            userData: userData
+            apiKey: effectiveApiKey
         )
         // Persist for later use when launching fullscreen
         self.effectiveEndpoint = effectiveEndpoint
         self.effectiveApiKey = effectiveApiKey
-        self.effectiveUseNative = effectiveUseNative ?? false
         if let envEndpoint, !envEndpoint.isEmpty { defaults.set(envEndpoint, forKey: "apiEndpoint") }
         if let envApiKey, !envApiKey.isEmpty { defaults.set(envApiKey, forKey: "apiKey") }
-        if let envUseNative, !envUseNative.isEmpty {
-            let v = envUseNative.lowercased()
-            let flag = (v == "1" || v == "true" || v == "yes" || v == "on")
-            defaults.set(flag, forKey: "useNativeFetch")
-        }
         if (effectiveApiKey ?? "").isEmpty {
             logToConsole("ℹ️ No API key configured. Set FREEDOM_API_KEY in the Xcode scheme or via UserDefaults (apiKey)", type: .warning)
-        }
-        if effectiveUseNative == true {
-            logToConsole("🔁 Using native-side token fetch via message handler", type: .info)
         }
 
         // Inject Freedom mock
@@ -617,21 +521,10 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         warnIfInsecureContext(url)
         persistSettings()
         // Present fullscreen webview like super apps
-        let format = tokenFormatControl.titleForSegment(at: tokenFormatControl.selectedSegmentIndex) ?? "JWT"
-        let userData: [String: String] = [
-            "phone": phoneTextField.text ?? "77777777777",
-            "iin": iinTextField.text ?? "777777777777",
-            "full_name": fullNameTextField.text ?? "Tester"
-        ]
         let vc = FullscreenWebViewController(
             initialURL: url,
-            tokenDelay: Int(tokenDelaySlider.value),
-            failureRate: Int(failureRateSlider.value),
-            tokenFormat: format,
             apiEndpoint: self.effectiveEndpoint,
-            apiKey: self.effectiveApiKey,
-            useNativeFetch: self.effectiveUseNative,
-            userData: userData
+            apiKey: self.effectiveApiKey
         )
         vc.modalPresentationStyle = .fullScreen
         vc.modalTransitionStyle = .coverVertical
@@ -647,30 +540,17 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         vc.presentingViewController?.view.alpha = 1.0 // Ensure main view is ready when returning
     }
 
-    @objc private func sliderChanged() {
-        tokenDelayLabel.text = "Token Delay (ms): \(Int(tokenDelaySlider.value))"
-        failureRateLabel.text = "Failure Rate (%): \(Int(failureRateSlider.value))"
-        let userData: [String: String] = [
-            "phone": phoneTextField.text ?? "77777777777",
-            "iin": iinTextField.text ?? "777777777777",
-            "full_name": fullNameTextField.text ?? "Tester"
-        ]
-        freedomBridge.updateConfig(
-            tokenDelay: Int(tokenDelaySlider.value),
-            failureRate: Int(failureRateSlider.value),
-            tokenFormat: tokenFormatControl.titleForSegment(at: tokenFormatControl.selectedSegmentIndex) ?? "JWT",
-            userData: userData
-        )
-        freedomBridge.injectConfigUpdate(into: webView) { ok in
-            self.logToConsole(ok ? "🔄 Updated page config" : "ℹ️ Page not ready; config will apply on next load", type: ok ? .success : .info)
+    @objc private func clearAuthCacheTapped() {
+        logToConsole("🧹 Clearing auth cache…", type: .info)
+        // 1. Cached Telegram token / identity in UserDefaults.
+        TelegramAuthService.clearCache()
+        // 2. WebView data (cookies / localStorage) that may hold a web-side session.
+        let store = WKWebsiteDataStore.default()
+        store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) { [weak self] in
+            self?.logToConsole("✅ Auth cache cleared (Telegram token + WebView data)", type: .success)
         }
-        persistSettings()
     }
 
-    @objc private func tokenFormatChanged() {
-        sliderChanged()
-    }
-    
     @objc private func themeChanged() {
         let isDark = themeSegmentedControl.selectedSegmentIndex == 1
 
@@ -694,36 +574,9 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
     }
     
     private func updateUITheme(isDark: Bool) {
-        // Text colors
-        let textColor: UIColor = isDark ? .white : .black
-        let secondaryTextColor: UIColor = isDark ? UIColor(white: 0.8, alpha: 1.0) : UIColor(white: 0.3, alpha: 1.0)
-        let textFieldBgColor: UIColor = isDark ? UIColor(white: 0.15, alpha: 0.5) : .white
-        
-        // Text fields
-        phoneTextField.textColor = textColor
-        phoneTextField.backgroundColor = textFieldBgColor
-        phoneTextField.attributedPlaceholder = NSAttributedString(
-            string: "Phone (e.g., 77777777777)",
-            attributes: [.foregroundColor: secondaryTextColor]
-        )
-        
-        iinTextField.textColor = textColor
-        iinTextField.backgroundColor = textFieldBgColor
-        iinTextField.attributedPlaceholder = NSAttributedString(
-            string: "IIN (e.g., 777777777777)",
-            attributes: [.foregroundColor: secondaryTextColor]
-        )
-        
-        fullNameTextField.textColor = textColor
-        fullNameTextField.backgroundColor = textFieldBgColor
-        fullNameTextField.attributedPlaceholder = NSAttributedString(
-            string: "Full Name (e.g., Tester)",
-            attributes: [.foregroundColor: secondaryTextColor]
-        )
-        
         // Console - Remove any forced textColor setting to let attributed strings control appearance
         // consoleTextView.textColor = .black
-        
+
         // Update border colors with neon glow effect for dark theme
         let borderColor = isDark 
             ? UIColor(hex: "00FFD1").withAlphaComponent(0.6).cgColor 
@@ -744,32 +597,6 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         }
     }
 
-    @objc private func testAuthTapped() {
-        logToConsole("🧪 Testing authentication...", type: .info)
-        freedomBridge.triggerAuth(in: webView) { token, error in
-            DispatchQueue.main.async {
-                if let error = error {
-                    self.logToConsole("❌ Test failed: \(error.localizedDescription)", type: .error)
-                } else if let token = token {
-                    self.logToConsole("✅ Test successful: \(String(token.prefix(50)))...", type: .success)
-                } else {
-                    self.logToConsole("⚠️ No token returned", type: .warning)
-                }
-            }
-        }
-    }
-
-    @objc private func testFailureTapped() {
-        logToConsole("🧪 Testing auth failure...", type: .info)
-        webView.evaluateJavaScript("window.FreedomWebApp && window.FreedomWebApp.onAuthError && window.FreedomWebApp.onAuthError()") { _, error in
-            if let error = error {
-                self.logToConsole("❌ Test failed: \(error.localizedDescription)", type: .error)
-            } else {
-                self.logToConsole("✅ Auth error triggered", type: .warning)
-            }
-        }
-    }
-    
     // MARK: - WebView Management
     
     /// Manually cleanup and recreate WebView instance
@@ -790,14 +617,8 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         defaults.set(urlSegmentedControl.selectedSegmentIndex, forKey: "lastURLIndex")
         defaults.set(themeSegmentedControl.selectedSegmentIndex, forKey: "themeIndex")
         defaults.set(languageSegmentedControl.selectedSegmentIndex, forKey: "languageIndex")
-        defaults.set(Int(tokenDelaySlider.value), forKey: "tokenDelay")
-        defaults.set(Int(failureRateSlider.value), forKey: "failureRate")
-        defaults.set(tokenFormatControl.titleForSegment(at: tokenFormatControl.selectedSegmentIndex) ?? "JWT", forKey: "tokenFormat")
-        defaults.set(phoneTextField.text, forKey: "userPhone")
-        defaults.set(iinTextField.text, forKey: "userIIN")
-        defaults.set(fullNameTextField.text, forKey: "userFullName")
         defaults.set(customUrlTextField.text, forKey: "customLocalhostUrl")
-        
+
         // Read from .xcconfig via Info.plist (production-ready)
         let config = AppConfig.shared
         if !config.apiEndpoint.isEmpty {
@@ -806,7 +627,6 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         if !config.apiKey.isEmpty {
             defaults.set(config.apiKey, forKey: "apiKey")
         }
-        defaults.set(config.useNativeFetch, forKey: "useNativeFetch")
     }
 
     private func loadSettings() {
@@ -819,24 +639,8 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         if defaults.object(forKey: "languageIndex") != nil {
             languageSegmentedControl.selectedSegmentIndex = defaults.integer(forKey: "languageIndex")
         }
-        if defaults.object(forKey: "tokenDelay") != nil { tokenDelaySlider.value = Float(defaults.integer(forKey: "tokenDelay")) }
-        if defaults.object(forKey: "failureRate") != nil { failureRateSlider.value = Float(defaults.integer(forKey: "failureRate")) }
-        if let format = defaults.string(forKey: "tokenFormat") {
-            let idx = ["JWT", "Simple", "UUID"].firstIndex(of: format) ?? 0
-            tokenFormatControl.selectedSegmentIndex = idx
-        }
-        phoneTextField.text = defaults.string(forKey: "userPhone") ?? "77777777777"
-        iinTextField.text = defaults.string(forKey: "userIIN") ?? "777777777777"
-        fullNameTextField.text = defaults.string(forKey: "userFullName") ?? "Tester"
         customUrlTextField.text = defaults.string(forKey: "customLocalhostUrl") ?? "http://localhost:3000"
         customUrlTextField.isHidden = urlSegmentedControl.selectedSegmentIndex != 0
-        tokenDelayLabel.text = "Token Delay (ms): \(Int(tokenDelaySlider.value))"
-        failureRateLabel.text = "Failure Rate (%): \(Int(failureRateSlider.value))"
-    }
-
-    private func updateUIState() {
-        testAuthButton.isEnabled = isPageReady
-        testFailureButton.isEnabled = isPageReady
     }
 
     private func jsString(_ value: String) -> String {
@@ -903,13 +707,8 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         logToConsole("✅ Web view loaded", type: .success)
         webView.evaluateJavaScript("typeof window.FreedomApp !== 'undefined'") { result, _ in
             let available = (result as? Bool) ?? false
-            self.isPageReady = available
-            self.updateUIState()
             if available {
                 self.logToConsole("✅ FreedomApp is available in page", type: .success)
-                self.freedomBridge.injectConfigUpdate(into: webView) { ok in
-                    self.logToConsole(ok ? "🔄 Synchronized config with page" : "ℹ️ Could not sync config (mock not ready)", type: ok ? .success : .info)
-                }
             } else {
                 self.logToConsole("⚠️ FreedomApp not detected - check injection", type: .warning)
             }
@@ -919,8 +718,6 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         logToConsole("❌ Navigation failed: \(error.localizedDescription)", type: .error)
-        isPageReady = false
-        updateUIState()
         pendingLoads = max(0, pendingLoads - 1)
     }
 

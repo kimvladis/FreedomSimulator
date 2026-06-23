@@ -223,6 +223,13 @@ final class TelegramAuthService {
 
     // MARK: - Caching
 
+    /// Clears any cached token/identity so the next `authenticate()` starts a fresh Telegram flow.
+    static func clearCache(defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: cachedTokenKey)
+        defaults.removeObject(forKey: cachedTokenExpKey)
+        defaults.removeObject(forKey: cachedTelegramIdKey)
+    }
+
     private func validCachedToken() -> String? {
         guard let token = defaults.string(forKey: Self.cachedTokenKey), !token.isEmpty else { return nil }
         let exp = defaults.double(forKey: Self.cachedTokenExpKey)

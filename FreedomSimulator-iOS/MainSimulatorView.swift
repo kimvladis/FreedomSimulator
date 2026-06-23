@@ -1,0 +1,592 @@
+import SwiftUI
+import UIKit
+import WebKit
+import AVFoundation
+import CoreLocation
+
+// MARK: - Console model
+
+/// One line in the simulator's debug console.
+struct ConsoleEntry: Identifiable {
+    let id = UUID()
+    let date: Date
+    let type: FreedomLogType
+    let message: String
+}
+
+/// Holds the running log shown on the main screen. Plain `ObservableObject`
+/// (not `@MainActor`) so callbacks from CoreLocation / AVAudioSession can append
+/// via `DispatchQueue.main.async` without actor-isolation friction.
+final class ConsoleStore: ObservableObject {
+    @Published private(set) var entries: [ConsoleEntry] = []
+    private let maxEntries = 500
+
+    static let timestampFormatter: DateFormatter = {
+        let df = DateFormatter()
+        df.timeStyle = .medium
+        return df
+    }()
+
+    func log(_ message: String, type: FreedomLogType = .info) {
+        entries.append(ConsoleEntry(date: Date(), type: type, message: message))
+        // Keep memory bounded — the console is long-lived during a QA session.
+        if entries.count > maxEntries {
+            entries.removeFirst(entries.count - maxEntries)
+        }
+        print("Freedom Simulator (iOS): \(message)")
+    }
+
+    func clear() { entries.removeAll() }
+
+    func plainText(filter: ConsoleFilter) -> String {
+        entries
+            .filter { filter.includes($0.type) }
+            .map { "[\(Self.timestampFormatter.string(from: $0.date))] \($0.type.prefix) \($0.message)" }
+            .joined(separator: "\n")
+    }
+}
+
+/// Console level filter so errors don't drown in info lines.
+enum ConsoleFilter: String, CaseIterable, Identifiable {
+    case all = "All"
+    case warnings = "Warnings+"
+    case errors = "Errors"
+
+    var id: String { rawValue }
+
+    func includes(_ type: FreedomLogType) -> Bool {
+        switch self {
+        case .all: return true
+        case .warnings: return type == .warning || type == .error
+        case .errors: return type == .error
+        }
+    }
+}
+
+extension FreedomLogType {
+    var prefix: String {
+        switch self {
+        case .info: return "ℹ️"
+        case .success: return "✅"
+        case .error: return "❌"
+        case .warning: return "⚠️"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .info: return .secondary
+        case .success: return .green
+        case .error: return .red
+        case .warning: return .orange
+        }
+    }
+}
+
+// MARK: - Launch config
+
+/// Everything the fullscreen WebView needs to start.
+struct LaunchConfig {
+    let url: URL
+    let endpoint: String?
+    let apiKey: String?
+}
+
+// MARK: - Permissions
+
+/// Primes Location + Microphone permission early (mirrors the old ViewController
+/// behaviour) and routes status changes into the console.
+final class PermissionsPrimer: NSObject, CLLocationManagerDelegate {
+    private let locationManager = CLLocationManager()
+    private weak var console: ConsoleStore?
+    private var didPrime = false
+
+    func prime(console: ConsoleStore) {
+        self.console = console
+        guard !didPrime else { return }
+        didPrime = true
+        locationManager.delegate = self
+        requestLocationIfNeeded()
+        requestMicrophoneIfNeeded()
+    }
+
+    private func log(_ message: String, _ type: FreedomLogType) {
+        DispatchQueue.main.async { [weak console] in console?.log(message, type: type) }
+    }
+
+    private func currentStatus() -> CLAuthorizationStatus {
+        if #available(iOS 14.0, *) {
+            return locationManager.authorizationStatus
+        } else {
+            return CLLocationManager.authorizationStatus()
+        }
+    }
+
+    private func requestLocationIfNeeded() {
+        switch currentStatus() {
+        case .notDetermined:
+            locationManager.requestWhenInUseAuthorization()
+        case .denied, .restricted:
+            log("Location permission denied. You can enable it in Settings.", .warning)
+        default:
+            break
+        }
+    }
+
+    private func requestMicrophoneIfNeeded() {
+        let session = AVAudioSession.sharedInstance()
+        switch session.recordPermission {
+        case .undetermined:
+            session.requestRecordPermission { granted in
+                self.log(granted ? "Microphone permission granted" : "Microphone permission denied",
+                         granted ? .success : .warning)
+            }
+        case .denied:
+            log("Microphone permission denied. You can enable it in Settings.", .warning)
+        case .granted:
+            break
+        @unknown default:
+            break
+        }
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        switch currentStatus() {
+        case .authorizedAlways, .authorizedWhenInUse:
+            log("Location permission granted", .success)
+        case .denied, .restricted:
+            log("Location permission denied", .warning)
+        default:
+            break
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didChangeAuthorization status: CLAuthorizationStatus) {
+        // iOS < 14 fallback
+        locationManagerDidChangeAuthorization(manager)
+    }
+}
+
+// MARK: - Main screen
+
+struct MainSimulatorView: View {
+    /// Called when the user taps Launch — the hosting controller presents the
+    /// fullscreen WebView so it keeps full control over its own dismissal.
+    let onLaunch: (LaunchConfig) -> Void
+
+    @StateObject private var console = ConsoleStore()
+
+    // Persisted settings — same UserDefaults keys as the old UIKit screen so
+    // existing state migrates seamlessly.
+    @AppStorage("lastURLIndex") private var endpointIndex = 1
+    @AppStorage("themeIndex") private var themeIndex = 0
+    @AppStorage("languageIndex") private var languageIndex = 0
+    @AppStorage("customLocalhostUrl") private var customURL = "http://localhost:3000"
+
+    @State private var consoleFilter: ConsoleFilter = .all
+    @State private var autoScroll = true
+    @State private var showClearCacheConfirm = false
+    @State private var didConfigure = false
+    @State private var backendEndpoint: String?
+    @State private var backendKey: String?
+
+    private let permissions = PermissionsPrimer()
+
+    var body: some View {
+        navContainer {
+            Form {
+                // Action-first: pick a target and launch. Reference config lives at the bottom.
+                targetSection
+                appearanceSection
+                consoleSection
+                debugSection
+                configSection
+            }
+            .navigationTitle("Freedom Simulator")
+        }
+        .preferredColorScheme(themeIndex == 1 ? .dark : .light)
+        .onAppear(perform: configureIfNeeded)
+    }
+
+    // MARK: Sections
+
+    private var configSection: some View {
+        Section {
+            infoRow("Environment", environmentName)
+            infoRow("Endpoint", endpointDisplay)
+            // Sign-in goes through the Telegram bot now — not an API key.
+            HStack {
+                Text("Authorization")
+                Spacer()
+                if AppConfig.shared.telegramAuthActive {
+                    Label("Telegram", systemImage: "paperplane.fill")
+                        .labelStyle(.titleAndIcon)
+                        .foregroundStyle(.blue)
+                } else {
+                    Text("Disabled").foregroundStyle(.secondary)
+                }
+            }
+            if !AppConfig.shared.telegramBotUsername.isEmpty {
+                infoRow("Bot", "@\(AppConfig.shared.telegramBotUsername)")
+            }
+            // x-api-key is still attached to backend calls, but it isn't the login mechanism.
+            infoRow("Backend key (x-api-key)", hasAPIKey ? "Configured" : "—")
+            infoRow("Build", buildString)
+        } header: {
+            Text("Configuration")
+        } footer: {
+            Text("Reference only — not needed to launch. Sign-in is handled by the Telegram bot.")
+        }
+    }
+
+    private var targetSection: some View {
+        Section {
+            Picker("Endpoint", selection: $endpointIndex) {
+                Text("Localhost").tag(0)
+                Text("chocodev.kz").tag(1)
+            }
+            .pickerStyle(.segmented)
+
+            if endpointIndex == 0 {
+                TextField("Custom localhost URL", text: $customURL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .font(.callout.monospaced())
+            }
+        } header: {
+            Text("Target")
+        } footer: {
+            Text(launchURL?.absoluteString ?? "Invalid URL")
+                .font(.footnote.monospaced())
+                .foregroundStyle(launchURL == nil ? Color.red : Color.secondary)
+        }
+    }
+
+    private var appearanceSection: some View {
+        Section("Appearance") {
+            Picker("Theme", selection: $themeIndex) {
+                Text("Light").tag(0)
+                Text("Dark").tag(1)
+            }
+            .pickerStyle(.segmented)
+
+            Picker("Language", selection: $languageIndex) {
+                Text("🇰🇿 KK").tag(0)
+                Text("🇷🇺 RU").tag(1)
+                Text("🇬🇧 EN").tag(2)
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+
+    private var consoleSection: some View {
+        Section {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(filteredEntries) { entry in
+                            Text("[\(timeString(entry.date))] \(entry.type.prefix) \(entry.message)")
+                                .font(.system(.footnote, design: .monospaced))
+                                .foregroundStyle(entry.type.color)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .id(entry.id)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+                .frame(height: 280)
+                .textSelection(.enabled)
+                .onChange(of: filteredEntries.count) { _ in
+                    guard autoScroll, let last = filteredEntries.last else { return }
+                    withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                }
+            }
+        } header: {
+            HStack {
+                Text("Console")
+                Spacer()
+                consoleToolbar
+            }
+            .textCase(nil)
+        }
+    }
+
+    private var consoleToolbar: some View {
+        HStack(spacing: 18) {
+            Menu {
+                Picker("Filter", selection: $consoleFilter) {
+                    ForEach(ConsoleFilter.allCases) { Text($0.rawValue).tag($0) }
+                }
+            } label: {
+                Image(systemName: consoleFilter == .all
+                      ? "line.3.horizontal.decrease.circle"
+                      : "line.3.horizontal.decrease.circle.fill")
+            }
+
+            Toggle(isOn: $autoScroll) {
+                Image(systemName: "arrow.down.to.line")
+            }
+            .toggleStyle(.button)
+
+            Button { copyLog() } label: { Image(systemName: "doc.on.doc") }
+
+            if #available(iOS 16.0, *) {
+                ShareLink(item: console.plainText(filter: consoleFilter)) {
+                    Image(systemName: "square.and.arrow.up")
+                }
+            }
+
+            Button(role: .destructive) { console.clear() } label: { Image(systemName: "trash") }
+        }
+        .imageScale(.large)
+        .font(.body)
+    }
+
+    private var debugSection: some View {
+        Section {
+            Button(role: .destructive) {
+                showClearCacheConfirm = true
+            } label: {
+                Label("Clear auth cache", systemImage: "trash")
+            }
+            .confirmationDialog("Clear cached Telegram token and WebView data?",
+                                isPresented: $showClearCacheConfirm,
+                                titleVisibility: .visible) {
+                Button("Clear", role: .destructive) { clearAuthCache() }
+                Button("Cancel", role: .cancel) {}
+            }
+        } header: {
+            Text("Debug")
+        } footer: {
+            Text("Wipes the cached Telegram token and WebView cookies/localStorage so you can re-test auth from scratch.")
+        }
+    }
+
+    // MARK: Launch bar (pinned)
+
+    private var launchBar: some View {
+        Button(action: launch) {
+            VStack(spacing: 2) {
+                Label("Launch", systemImage: "play.fill")
+                    .font(.headline)
+                Text(launchSubtitle)
+                    .font(.caption)
+                    .opacity(0.85)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+        }
+        .modifier(LaunchButtonStyle())
+        .disabled(launchURL == nil)
+        .padding(.horizontal)
+        .padding(.vertical, 10)
+        .background(.bar)
+    }
+
+    // MARK: Derived values
+
+    private var filteredEntries: [ConsoleEntry] {
+        console.entries.filter { consoleFilter.includes($0.type) }
+    }
+
+    private var languageCode: String {
+        ["kk", "ru", "en"][min(max(languageIndex, 0), 2)]
+    }
+
+    private var themeCode: String { themeIndex == 1 ? "dark" : "light" }
+
+    private var baseURLString: String {
+        if endpointIndex == 0 {
+            return customURL.isEmpty ? "http://localhost:3000" : customURL
+        }
+        return "https://ai-chat.chocodev.kz"
+    }
+
+    private var launchURL: URL? {
+        URL(string: "\(baseURLString)?theme=\(themeCode)&language=\(languageCode)")
+    }
+
+    private var launchSubtitle: String {
+        let host = URL(string: baseURLString)?.host ?? baseURLString
+        return "\(host) · \(themeCode) · \(languageCode)"
+    }
+
+    private var environmentName: String {
+        let cfg = AppConfig.shared
+        return cfg.isProduction ? "Production" : cfg.isStaging ? "Staging" : "Development"
+    }
+
+    private var endpointDisplay: String {
+        let endpoint = AppConfig.shared.apiEndpoint
+        if endpoint.isEmpty { return "—" }
+        return URL(string: endpoint)?.host ?? endpoint
+    }
+
+    private var hasAPIKey: Bool {
+        !(backendKey ?? AppConfig.shared.apiKey).isEmpty
+    }
+
+    private var buildString: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
+    }
+
+    // MARK: Actions
+
+    private func configureIfNeeded() {
+        guard !didConfigure else { return }
+        didConfigure = true
+
+        AppConfig.shared.printConfig()
+        resolveBackend()
+        permissions.prime(console: console)
+
+        console.log("🚀 Freedom WebView Simulator (iOS) Ready", type: .success)
+        console.log("Pick a target and tap Launch to test your app", type: .info)
+    }
+
+    /// Resolves the effective API endpoint/key from env vars or saved defaults,
+    /// persisting env + xcconfig values for later launches (mirrors the old flow).
+    private func resolveBackend() {
+        let defaults = UserDefaults.standard
+        let env = ProcessInfo.processInfo.environment
+        let envEndpoint = env["FREEDOM_API_ENDPOINT"]
+        let envApiKey = env["FREEDOM_API_KEY"]
+        let savedEndpoint = defaults.string(forKey: "apiEndpoint")
+        let savedApiKey = defaults.string(forKey: "apiKey")
+
+        backendEndpoint = (envEndpoint?.isEmpty == false) ? envEndpoint : savedEndpoint
+        backendKey = (envApiKey?.isEmpty == false) ? envApiKey : savedApiKey
+
+        if let envEndpoint, !envEndpoint.isEmpty { defaults.set(envEndpoint, forKey: "apiEndpoint") }
+        if let envApiKey, !envApiKey.isEmpty { defaults.set(envApiKey, forKey: "apiKey") }
+
+        let cfg = AppConfig.shared
+        if !cfg.apiEndpoint.isEmpty { defaults.set(cfg.apiEndpoint, forKey: "apiEndpoint") }
+        if !cfg.apiKey.isEmpty { defaults.set(cfg.apiKey, forKey: "apiKey") }
+
+        if (backendKey ?? "").isEmpty {
+            console.log("ℹ️ No API key configured. Set FREEDOM_API_KEY in the Xcode scheme or via UserDefaults (apiKey)", type: .warning)
+        }
+        console.log("✅ Freedom bridge configured", type: .success)
+    }
+
+    private func launch() {
+        guard let url = launchURL else {
+            console.log("❌ Invalid URL: \(baseURLString)", type: .error)
+            return
+        }
+        warnIfInsecure(url)
+        console.log("🌐 Presenting fullscreen: \(url.absoluteString)", type: .info)
+        console.log("🎨 Theme: \(themeCode) · 🌍 Language: \(languageCode)", type: .info)
+        onLaunch(LaunchConfig(url: url, endpoint: backendEndpoint, apiKey: backendKey))
+    }
+
+    private func clearAuthCache() {
+        console.log("🧹 Clearing auth cache…", type: .info)
+        // 1. Cached Telegram token / identity in UserDefaults.
+        TelegramAuthService.clearCache()
+        // 2. WebView data (cookies / localStorage) that may hold a web-side session.
+        WKWebsiteDataStore.default().removeData(
+            ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
+            modifiedSince: .distantPast
+        ) {
+            self.console.log("✅ Auth cache cleared (Telegram token + WebView data)", type: .success)
+        }
+    }
+
+    private func copyLog() {
+        UIPasteboard.general.string = console.plainText(filter: consoleFilter)
+        console.log("📋 Console copied to clipboard", type: .info)
+    }
+
+    private func warnIfInsecure(_ url: URL) {
+        let host = url.host?.lowercased()
+        let isLocalhost = host == "localhost" || host == "127.0.0.1"
+        if url.scheme?.lowercased() == "http" && !isLocalhost {
+            console.log("Microphone APIs require HTTPS in WKWebView. Loaded URL is \(url.absoluteString). navigator.mediaDevices will be unavailable.", type: .warning)
+        }
+    }
+
+    private func timeString(_ date: Date) -> String {
+        ConsoleStore.timestampFormatter.string(from: date)
+    }
+
+    // MARK: Helpers
+
+    private func infoRow(_ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label)
+            Spacer()
+            Text(value)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+
+    /// Pins the Launch button to the bottom safe-area inset. Kept separate so
+    /// `navContainer` can attach it inside the navigation chrome.
+    @ViewBuilder
+    private func navContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        if #available(iOS 16.0, *) {
+            NavigationStack {
+                content().safeAreaInset(edge: .bottom) { launchBar }
+            }
+        } else {
+            NavigationView {
+                content().safeAreaInset(edge: .bottom) { launchBar }
+            }
+            .navigationViewStyle(.stack)
+        }
+    }
+}
+
+/// Liquid Glass launch button on iOS 26+, bordered-prominent fallback below.
+private struct LaunchButtonStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.buttonStyle(.glassProminent).controlSize(.large)
+        } else {
+            content.buttonStyle(.borderedProminent).controlSize(.large)
+        }
+    }
+}
+
+// MARK: - Hosting controller
+
+/// Hosts `MainSimulatorView` and presents the UIKit fullscreen WebView so the
+/// controller keeps full ownership of its present/dismiss lifecycle.
+final class MainSimulatorHostingController: UIViewController {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+
+        let root = MainSimulatorView(onLaunch: { [weak self] config in
+            self?.presentFullscreen(config)
+        })
+        let host = UIHostingController(rootView: root)
+        addChild(host)
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(host.view)
+        NSLayoutConstraint.activate([
+            host.view.topAnchor.constraint(equalTo: view.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
+        host.didMove(toParent: self)
+    }
+
+    private func presentFullscreen(_ config: LaunchConfig) {
+        let vc = FullscreenWebViewController(
+            initialURL: config.url,
+            apiEndpoint: config.endpoint,
+            apiKey: config.apiKey
+        )
+        vc.modalPresentationStyle = .fullScreen
+        vc.modalTransitionStyle = .coverVertical
+        present(vc, animated: true)
+    }
+}

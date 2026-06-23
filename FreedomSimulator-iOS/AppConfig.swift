@@ -19,12 +19,6 @@ struct AppConfig {
     var apiKey: String {
         return infoPlistValue(for: "FreedomAPIKey") ?? ""
     }
-    
-    /// Use Native Fetch flag from .xcconfig
-    var useNativeFetch: Bool {
-        let value = infoPlistValue(for: "FreedomUseNativeFetch") ?? "false"
-        return value.lowercased() == "true"
-    }
 
     /// Telegram bot username from .xcconfig (without leading @)
     var telegramBotUsername: String {
@@ -80,7 +74,6 @@ struct AppConfig {
         print("   Display Name: \(appDisplayName)")
         print("   Bundle ID: \(bundleIdentifier)")
         print("   API Endpoint: \(apiEndpoint)")
-        print("   Use Native Fetch: \(useNativeFetch)")
         print("   API Key: \(apiKey.prefix(10))***")
     }
 }

@@ -93,7 +93,7 @@ class SplashScreenView: UIView {
     
     func hide(animated: Bool = true, completion: (() -> Void)? = nil) {
         if animated {
-            UIView.animate(withDuration: 0, animations: {
+            UIView.animate(withDuration: 0.3, animations: {
                 self.alpha = 0
             }, completion: { _ in
                 self.removeFromSuperview()

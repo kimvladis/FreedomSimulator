@@ -5,13 +5,8 @@ import CoreLocation
 
 class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, FreedomBridgeDelegate, CLLocationManagerDelegate {
     private let initialURL: URL
-    private let useNativeFetch: Bool
-    private let tokenDelay: Int
-    private let failureRate: Int
-    private let tokenFormat: String
     private let apiEndpoint: String?
     private let apiKey: String?
-    private let userData: [String: String]
 
     private var webView: WKWebView!
     private let freedomBridge = FreedomBridge()
@@ -25,21 +20,11 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
     static let sharedProcessPool = WKProcessPool()
 
     init(initialURL: URL,
-         tokenDelay: Int,
-         failureRate: Int,
-         tokenFormat: String,
          apiEndpoint: String?,
-         apiKey: String?,
-         useNativeFetch: Bool,
-         userData: [String: String] = [:]) {
+         apiKey: String?) {
         self.initialURL = initialURL
-        self.tokenDelay = tokenDelay
-        self.failureRate = failureRate
-        self.tokenFormat = tokenFormat
         self.apiEndpoint = apiEndpoint
         self.apiKey = apiKey
-        self.useNativeFetch = useNativeFetch
-        self.userData = userData
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .fullScreen
         modalTransitionStyle = .coverVertical
@@ -219,8 +204,8 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
         NSLayoutConstraint.activate([
             closeBtn.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 10),
             closeBtn.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 10),
-            closeBtn.widthAnchor.constraint(equalToConstant: 40),
-            closeBtn.heightAnchor.constraint(equalToConstant: 40)
+            closeBtn.widthAnchor.constraint(equalToConstant: 44),
+            closeBtn.heightAnchor.constraint(equalToConstant: 44)
         ])
     }
     
@@ -289,12 +274,13 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
     }
     
     private func startEmergencyCloseTimer() {
-        // Show close button after 30 seconds as emergency fallback
-        emergencyCloseTimer = Timer.scheduledTimer(withTimeInterval: 30.0, repeats: false) { [weak self] _ in
+        // Show close button after 10 seconds as emergency fallback so the user is
+        // never stuck behind the splash if the web app never signals readiness.
+        emergencyCloseTimer = Timer.scheduledTimer(withTimeInterval: 10.0, repeats: false) { [weak self] _ in
             guard let self = self else { return }
-            
+
             if self.closeButton?.isHidden == true {
-                self.logToConsole("🚨 Emergency close button activation after 30 seconds", type: .warning)
+                self.logToConsole("🚨 Emergency close button activation after 10 seconds", type: .warning)
                 self.showCloseButton()
             }
         }
@@ -342,13 +328,8 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
         // Bridge
         freedomBridge.delegate = self
         freedomBridge.updateConfig(
-            tokenDelay: tokenDelay,
-            failureRate: failureRate,
-            tokenFormat: tokenFormat,
             apiEndpoint: apiEndpoint,
-            apiKey: apiKey,
-            useNativeFetch: useNativeFetch,
-            userData: userData
+            apiKey: apiKey
         )
 
         // Message handlers
@@ -506,21 +487,6 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
         locationManagerDidChangeAuthorization(manager)
     }
 
-    // MARK: - Public helpers
-
-    func triggerAuth() {
-        freedomBridge.triggerAuth(in: webView) { token, error in
-            if let error = error { self.logToConsole("Trigger auth failed: \(error.localizedDescription)", type: .error) }
-            else { self.logToConsole("Trigger auth returned: \(token ?? "<none>")", type: .success) }
-        }
-    }
-
-    func simulateAuthError() {
-        webView.evaluateJavaScript("window.FreedomWebApp && window.FreedomWebApp.onAuthError && window.FreedomWebApp.onAuthError()") { _, error in
-            if let error = error { self.logToConsole("Simulated error failed: \(error.localizedDescription)", type: .error) }
-        }
-    }
-
     // MARK: - FreedomBridgeDelegate
 
     func logToConsole(_ message: String, type: FreedomLogType) {
@@ -572,6 +538,10 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
                         case .failure(let error):
                             let script = "(function(){ var nf=window.__FREEDOM_NATIVE_FETCH_INTERNAL__; if(nf){ nf.reject(\(self.jsString(reqId)), \(self.jsString(error.localizedDescription))); } })();"
                             self.webView.evaluateJavaScript(script, completionHandler: nil)
+                            // Auth failed or timed out — don't leave the user stuck behind the splash.
+                            self.logToConsole("❌ Auth failed: \(error.localizedDescription) — hiding splash", type: .error)
+                            self.hideSplashScreen()
+                            self.showCloseButton()
                         }
                     }
                 }
@@ -617,23 +587,10 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
             let available = (result as? Bool) ?? false
             if available {
                 self.logToConsole("✅ FreedomApp.authorize is available in page", type: .success)
-                self.freedomBridge.injectConfigUpdate(into: webView) { ok in
-                    self.logToConsole(ok ? "🔄 Synchronized config with page" : "ℹ️ Could not sync config (mock not ready)", type: ok ? .success : .info)
-                }
-                
-                // Give the web app a chance to control the splash screen
-                // If it doesn't close it within 5 seconds, we'll close it automatically
-                DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
-                    if !self.splashScreenHidden {
-                        self.logToConsole("Auto-hiding splash screen after 5 seconds", type: .info)
-                        self.hideSplashScreen()
-                        
-                        // Show close button since web app didn't take control
-                        if !self.webAppControlledSplash {
-                            self.showCloseButton()
-                        }
-                    }
-                }
+                // No fixed auto-hide: the splash stays up until the web app calls
+                // closeSplashScreen (success) or the native auth flow fails/times out
+                // (handled in the fetchToken message handler below). This prevents the
+                // splash from disappearing while a Telegram authorization is still in progress.
             } else {
                 self.logToConsole("⚠️ FreedomApp.authorize not detected - ensuring attachment and reinjecting", type: .warning)
                 // Try a quick re-injection of the script for robustness

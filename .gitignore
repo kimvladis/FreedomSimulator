@@ -26,6 +26,8 @@ build/
 # Build configs with secrets (use the .example templates)
 Development.xcconfig
 Production.xcconfig
+Staging.xcconfig
+ProductionDebug.xcconfig
 
 # Finder/Xcode duplicate artifacts (e.g. "File 2.swift", "icon 1.png")
 * 2.*

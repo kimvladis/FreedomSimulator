@@ -22,13 +22,8 @@ class FreedomBridge {
     }
 
     // Configuration
-    private var tokenDelay: Int = 1000
-    private var failureRate: Int = 0
-    private var tokenFormat: String = "JWT"
     private var apiEndpoint: String = "https://ai-chat.chocodev.kz/api/auth/generate-token"
     private var apiKey: String = ""
-    private var useNativeFetch: Bool = false
-    private var userData: [String: String] = [:]
 
     // Telegram auth configuration (seeded from Info.plist / xcconfig, overridable via env / UserDefaults)
     private var telegramAuthEnabled: Bool = false
@@ -49,11 +44,6 @@ class FreedomBridge {
         // Optionally seed API endpoint from environment variable FREEDOM_API_ENDPOINT
         if let ep = ProcessInfo.processInfo.environment["FREEDOM_API_ENDPOINT"], !ep.isEmpty {
             self.apiEndpoint = ep
-        }
-        // Optionally enable native fetch from environment variable FREEDOM_USE_NATIVE_FETCH
-        if let nf = ProcessInfo.processInfo.environment["FREEDOM_USE_NATIVE_FETCH"], !nf.isEmpty {
-            let v = nf.lowercased()
-            self.useNativeFetch = (v == "1" || v == "true" || v == "yes" || v == "on")
         }
         seedTelegramConfig()
     }
@@ -81,16 +71,11 @@ class FreedomBridge {
         }
     }
     
-    func updateConfig(tokenDelay: Int, failureRate: Int, tokenFormat: String, apiEndpoint: String? = nil, apiKey: String? = nil, useNativeFetch: Bool? = nil, userData: [String: String]? = nil) {
-        self.tokenDelay = tokenDelay
-        self.failureRate = failureRate
-        self.tokenFormat = tokenFormat
+    func updateConfig(apiEndpoint: String? = nil, apiKey: String? = nil) {
         if let ep = apiEndpoint, !ep.isEmpty { self.apiEndpoint = ep }
         if let key = apiKey, !key.isEmpty { self.apiKey = key }
-        if let useNF = useNativeFetch { self.useNativeFetch = useNF }
-        if let data = userData { self.userData = data }
         let masked = self.apiKey.isEmpty ? "(empty)" : "******"
-        delegate?.logToConsole("🔧 Updated config: delay=\(tokenDelay)ms, failure=\(failureRate)%, format=\(tokenFormat), endpoint=\(self.apiEndpoint), apiKey=\(masked), useNativeFetch=\(self.useNativeFetch)", type: .info)
+        delegate?.logToConsole("🔧 Updated config: endpoint=\(self.apiEndpoint), apiKey=\(masked)", type: .info)
     }
 
     // Delegate to trust self-signed localhost certificates for native URLSession
@@ -116,43 +101,10 @@ class FreedomBridge {
             
             // Configuration from native side
             const mockConfig = {
-                tokenDelay: \(tokenDelay),
-                failureRate: \(failureRate),
-                tokenFormat: '\(tokenFormat)',
-                tokenTTL: 3600,
                 apiEndpoint: '\(apiEndpoint)',
-                apiKey: '\(apiKey)',
-                useNativeFetch: \(useNativeFetch ? "true" : "false")
+                apiKey: '\(apiKey)'
             };
-            
-            // Token generators
-            const tokenGenerators = {
-                JWT: function() {
-                    const header = btoa(JSON.stringify({alg: 'HS256', typ: 'JWT'}));
-                    const payload = btoa(JSON.stringify({
-                        sub: 'simulator-user-' + Date.now(),
-                        iat: Math.floor(Date.now() / 1000),
-                        exp: Math.floor(Date.now() / 1000) + mockConfig.tokenTTL,
-                        freedom_simulator: true,
-                        platform: '\(platformName)'
-                    }));
-                    const signature = 'simulator-sig-' + Math.random().toString(36).substr(2, 16);
-                    return header + '.' + payload + '.' + signature;
-                },
-                
-                Simple: function() {
-                    return 'freedom_sim_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-                },
-                
-                UUID: function() {
-                    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-                        const r = Math.random() * 16 | 0;
-                        const v = c == 'x' ? r : (r & 0x3 | 0x8);
-                        return v.toString(16);
-                    });
-                }
-            };
-            
+
             // Native logging bridge
             function nativeLog(message, level = 'info') {
                 try {
@@ -185,115 +137,33 @@ class FreedomBridge {
             const __freedomAppImpl = {
                 authorize: function() {
                     nativeLog('FreedomApp.authorize() called', 'info');
-                    
-                    // Check failure rate
-                    const shouldFail = Math.random() * 100 < mockConfig.failureRate;
-                    if (shouldFail) {
-                        nativeLog('Simulating authorization failure', 'error');
-                        try {
-                            if (window.FreedomWebApp && typeof window.FreedomWebApp.onAuthError === 'function') {
-                                window.FreedomWebApp.onAuthError();
-                            }
-                        } catch(e) {
-                            nativeLog('Error calling onAuthError: ' + e.message, 'warning');
-                        }
-                        throw new Error('Freedom authorization failed (simulated)');
-                    }
 
-                    const endpoint = mockConfig.apiEndpoint || 'https://ai-chat.chocodev.kz/api/auth/generate-token';
+                    // Authorization always goes through the native side (Telegram flow).
+                    const endpoint = mockConfig.apiEndpoint || '';
                     const headers = { 'x-api-key': mockConfig.apiKey, 'Accept': 'application/json' };
-                    if (!headers['x-api-key']) {
-                        nativeLog('Missing API key for token fetch. Set mockConfig.apiKey.', 'error');
-                        try { if (window.FreedomWebApp && typeof window.FreedomWebApp.onAuthError === 'function') { window.FreedomWebApp.onAuthError(); } } catch(e) {}
-                        throw new Error('Missing API key');
-                    }
-
-                    if (mockConfig.useNativeFetch) {
-                        // Ask native app to fetch the token and return a Promise
-                        const id = 'req_' + nativeFetch.nextId++;
-                        nativeLog('Requesting native token fetch (id=' + id + ')', 'info');
-                        return new Promise(function(resolve, reject) {
-                            nativeFetch.pending[id] = { resolve, reject };
-                            try {
-                                window.webkit.messageHandlers.freedomNative.postMessage({
-                                    action: 'fetchToken',
-                                    id: id,
-                                    endpoint: endpoint,
-                                    headers: headers,
-                                    delay: mockConfig.tokenDelay
-                                });
-                            } catch (e) {
-                                delete nativeFetch.pending[id];
-                                reject(e);
-                            }
-                        }).then(function(token) {
-                            try { if (window.FreedomWebApp && typeof window.FreedomWebApp.onAuthSuccess === 'function') { window.FreedomWebApp.onAuthSuccess(token); } } catch(e) { nativeLog('Error calling onAuthSuccess: ' + e.message, 'warning'); }
-                            return token;
-                        }).catch(function(err) {
-                            try { if (window.FreedomWebApp && typeof window.FreedomWebApp.onAuthError === 'function') { window.FreedomWebApp.onAuthError(); } } catch(e) { nativeLog('Error calling onAuthError: ' + e.message, 'warning'); }
-                            nativeLog('Native token fetch failed: ' + err.message, 'error');
-                            throw err;
-                        });
-                    }
-
-                    nativeLog('Fetching token from backend...', 'info');
-
-                    const fetchPromise = fetch(endpoint, {
-                        method: 'GET',
-                        headers: headers,
-                        credentials: 'omit',
-                        cache: 'no-store'
-                    }).then(function(resp) {
-                        if (!resp.ok) { throw new Error('HTTP ' + resp.status); }
-                        return resp.text();
-                    }).then(function(text) {
-                        let token = text;
+                    const id = 'req_' + nativeFetch.nextId++;
+                    nativeLog('Requesting native token fetch (id=' + id + ')', 'info');
+                    return new Promise(function(resolve, reject) {
+                        nativeFetch.pending[id] = { resolve, reject };
                         try {
-                            const json = JSON.parse(text);
-                            token = json.token || json.access_token || (json.data && json.data.token) || (json.result && json.result.token) || text;
-                        } catch(_) {
-                            // Not JSON; assume raw token string
-                        }
-                        nativeLog('Received token from backend: ' + (token ? token.substring(0, 50) + '...' : 'null'), 'success');
-                        return token;
-                    });
-
-                    if (mockConfig.tokenDelay > 0) {
-                        nativeLog('Applying additional delay of ' + mockConfig.tokenDelay + 'ms', 'info');
-                        return fetchPromise.then(function(token) {
-                            return new Promise(function(resolve) {
-                                setTimeout(function() {
-                                    try {
-                                        if (window.FreedomWebApp && typeof window.FreedomWebApp.onAuthSuccess === 'function') {
-                                            window.FreedomWebApp.onAuthSuccess(token);
-                                        }
-                                    } catch(e) {
-                                        nativeLog('Error calling onAuthSuccess: ' + e.message, 'warning');
-                                    }
-                                    resolve(token);
-                                }, mockConfig.tokenDelay);
+                            window.webkit.messageHandlers.freedomNative.postMessage({
+                                action: 'fetchToken',
+                                id: id,
+                                endpoint: endpoint,
+                                headers: headers
                             });
-                        }).catch(function(err) {
-                            try { if (window.FreedomWebApp && typeof window.FreedomWebApp.onAuthError === 'function') { window.FreedomWebApp.onAuthError(); } } catch(e) { nativeLog('Error calling onAuthError: ' + e.message, 'warning'); }
-                            nativeLog('Token fetch failed: ' + err.message, 'error');
-                            throw err;
-                        });
-                    } else {
-                        return fetchPromise.then(function(token) {
-                            try {
-                                if (window.FreedomWebApp && typeof window.FreedomWebApp.onAuthSuccess === 'function') {
-                                    window.FreedomWebApp.onAuthSuccess(token);
-                                }
-                            } catch(e) {
-                                nativeLog('Error calling onAuthSuccess: ' + e.message, 'warning');
-                            }
-                            return token;
-                        }).catch(function(err) {
-                            try { if (window.FreedomWebApp && typeof window.FreedomWebApp.onAuthError === 'function') { window.FreedomWebApp.onAuthError(); } } catch(e) { nativeLog('Error calling onAuthError: ' + e.message, 'warning'); }
-                            nativeLog('Token fetch failed: ' + err.message, 'error');
-                            throw err;
-                        });
-                    }
+                        } catch (e) {
+                            delete nativeFetch.pending[id];
+                            reject(e);
+                        }
+                    }).then(function(token) {
+                        try { if (window.FreedomWebApp && typeof window.FreedomWebApp.onAuthSuccess === 'function') { window.FreedomWebApp.onAuthSuccess(token); } } catch(e) { nativeLog('Error calling onAuthSuccess: ' + e.message, 'warning'); }
+                        return token;
+                    }).catch(function(err) {
+                        try { if (window.FreedomWebApp && typeof window.FreedomWebApp.onAuthError === 'function') { window.FreedomWebApp.onAuthError(); } } catch(e) { nativeLog('Error calling onAuthError: ' + e.message, 'warning'); }
+                        nativeLog('Native token fetch failed: ' + err.message, 'error');
+                        throw err;
+                    });
                 },
                 
                 backToApp: function() {
@@ -416,221 +286,32 @@ class FreedomBridge {
         """
     }
     
-    // Helper method to create different token types from Swift side
-    func generateToken(format: String) -> String {
-        let timestamp = Int(Date().timeIntervalSince1970)
-        
-        switch format.uppercased() {
-        case "JWT":
-            let header = ["alg": "HS256", "typ": "JWT"]
-            let payload = [
-                "sub": "native-user-\(timestamp)",
-                "iat": timestamp,
-                "exp": timestamp + 3600,
-                "freedom_simulator": true,
-                "platform": "\(platformName)-native"
-            ] as [String : Any]
-            
-            guard let headerData = try? JSONSerialization.data(withJSONObject: header),
-                  let payloadData = try? JSONSerialization.data(withJSONObject: payload) else {
-                return "invalid-jwt-token"
-            }
-            
-            let headerB64 = headerData.base64EncodedString()
-            let payloadB64 = payloadData.base64EncodedString()
-            let signature = "native-sig-\(UUID().uuidString.prefix(16))"
-            
-            return "\(headerB64).\(payloadB64).\(signature)"
-            
-        case "UUID":
-            return UUID().uuidString
-            
-        default: // Simple
-            return "freedom_native_\(timestamp)_\(UUID().uuidString.prefix(8))"
-        }
-    }
-    
-    // Method to update configuration dynamically via JavaScript
-    func injectConfigUpdate(into webView: WKWebView, completion: @escaping (Bool) -> Void) {
-        let script = """
-        if (window.__FREEDOM_MOCK_CONFIG__) {
-            window.__FREEDOM_MOCK_CONFIG__.tokenDelay = \(tokenDelay);
-            window.__FREEDOM_MOCK_CONFIG__.failureRate = \(failureRate);
-            window.__FREEDOM_MOCK_CONFIG__.tokenFormat = '\(tokenFormat)';
-            window.__FREEDOM_MOCK_CONFIG__.apiEndpoint = '\(apiEndpoint)';
-            window.__FREEDOM_MOCK_CONFIG__.apiKey = '\(apiKey)';
-            window.__FREEDOM_MOCK_CONFIG__.useNativeFetch = \(useNativeFetch ? "true" : "false");
-            console.log('Updated Freedom mock config:', window.__FREEDOM_MOCK_CONFIG__);
-            true;
-        } else {
-            false;
-        }
-        """
-        
-        webView.evaluateJavaScript(script) { result, error in
-            completion((result as? Bool) ?? false)
-        }
-    }
-    
-    // Method to trigger auth programmatically from native side
-    func triggerAuth(in webView: WKWebView, completion: @escaping (String?, Error?) -> Void) {
-        let script = """
-        (function() {
-            if (!window.FreedomApp) {
-                throw new Error('FreedomApp not found');
-            }
-            
-            try {
-                const result = window.FreedomApp.authorize();
-                if (result && typeof result.then === 'function') {
-                    // Promise-based flow; native will observe logs/callbacks
-                    return 'promise-started';
-                } else if (typeof result === 'string') {
-                    return result;
-                } else if (result == null) {
-                    return '';
-                } else {
-                    return String(result);
-                }
-            } catch (e) {
-                throw e;
-            }
-        })();
-        """
-        
-        webView.evaluateJavaScript(script) { result, error in
-            if let error = error {
-                completion(nil, error)
-            } else if let token = result as? String {
-                completion(token, nil)
-            } else {
-                completion("unknown-result", nil)
-            }
-        }
-    }
-    
-    // Native-side token fetch using URLSession (bypasses WebView/CORS)
+    // Native-side token fetch. Authorization is handled exclusively through Telegram:
+    // obtain a verified phone via the Telegram bot and exchange it for a backend token.
+    // The web mini-app just awaits the authorize() Promise, which this resolves
+    // (no JS / redirect changes). overrideEndpoint/overrideHeaders are accepted for
+    // signature compatibility with the message handler but are not used by the Telegram flow.
     func nativeFetchToken(overrideEndpoint: String? = nil, overrideHeaders: [String: String]? = nil, completion: @escaping (Result<String, Error>) -> Void) {
-        // Telegram auth path: instead of POSTing manually-entered phone/iin, obtain a verified phone
-        // via the Telegram bot and exchange it for a token. The web mini-app still just awaits the
-        // authorize() Promise — this resolves it the same way (no JS / redirect changes).
-        if telegramAuthEnabled, !telegramBotUsername.isEmpty {
-            delegate?.logToConsole("🔐 Routing authorization through Telegram", type: .info)
-            let cfg = TelegramAuthService.Config(
-                botUsername: telegramBotUsername,
-                statusEndpoint: telegramStatusEndpoint,
-                exchangeEndpoint: telegramExchangeEndpoint.isEmpty ? self.apiEndpoint : telegramExchangeEndpoint,
-                apiKey: self.apiKey
-            )
-            let service = TelegramAuthService(config: cfg)
-            self.telegramAuthService = service // retain for the duration of the flow
-            service.authenticate(logger: { [weak self] message, type in
-                self?.delegate?.logToConsole(message, type: type)
-            }) { [weak self] result in
-                self?.telegramAuthService = nil
-                completion(result)
-            }
+        guard telegramAuthEnabled, !telegramBotUsername.isEmpty else {
+            delegate?.logToConsole("Telegram auth is not configured", type: .error)
+            completion(.failure(NSError(domain: "FreedomNative", code: -1000, userInfo: [NSLocalizedDescriptionKey: "Telegram auth is not configured"])))
             return
         }
-
-        // Simulate failure rate if configured
-        let failRoll = Int.random(in: 0..<100)
-        if failRoll < self.failureRate {
-            delegate?.logToConsole("Simulating authorization failure (native)", type: .error)
-            completion(.failure(NSError(domain: "FreedomNative", code: -1001, userInfo: [NSLocalizedDescriptionKey: "Simulated auth failure"])) )
-            return
+        delegate?.logToConsole("🔐 Routing authorization through Telegram", type: .info)
+        let cfg = TelegramAuthService.Config(
+            botUsername: telegramBotUsername,
+            statusEndpoint: telegramStatusEndpoint,
+            exchangeEndpoint: telegramExchangeEndpoint.isEmpty ? self.apiEndpoint : telegramExchangeEndpoint,
+            apiKey: self.apiKey
+        )
+        let service = TelegramAuthService(config: cfg)
+        self.telegramAuthService = service // retain for the duration of the flow
+        service.authenticate(logger: { [weak self] message, type in
+            self?.delegate?.logToConsole(message, type: type)
+        }) { [weak self] result in
+            self?.telegramAuthService = nil
+            completion(result)
         }
-
-        let endpointStr = (overrideEndpoint?.isEmpty == false ? overrideEndpoint! : self.apiEndpoint)
-        guard let url = URL(string: endpointStr) else {
-            completion(.failure(NSError(domain: "FreedomNative", code: -1002, userInfo: [NSLocalizedDescriptionKey: "Invalid endpoint URL"])) )
-            return
-        }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        // Merge headers, giving priority to overrides
-        var headers: [String: String] = [
-            "x-api-key": self.apiKey,
-            "Content-Type": "application/json"
-        ]
-        if let overrideHeaders = overrideHeaders { headers.merge(overrideHeaders) { _, new in new } }
-        for (k, v) in headers { request.setValue(v, forHTTPHeaderField: k) }
-
-        // Set JSON body using userData from config
-        let bodyObj: [String: String] = [
-            "phone": userData["phone"] ?? "77777777777",
-            "iin": userData["iin"] ?? "777777777777",
-            "full_name": userData["full_name"] ?? "Tester"
-        ]
-        if let bodyData = try? JSONSerialization.data(withJSONObject: bodyObj, options: []) {
-            request.httpBody = bodyData
-        } else {
-            delegate?.logToConsole("Failed to encode request body JSON.", type: .error)
-        }
-
-        if (headers["x-api-key"] ?? "").isEmpty {
-            delegate?.logToConsole("Missing API key for native token fetch.", type: .error)
-            completion(.failure(NSError(domain: "FreedomNative", code: -1003, userInfo: [NSLocalizedDescriptionKey: "Missing API key"])) )
-            return
-        }
-
-        delegate?.logToConsole("🔎 Native fetching token from: \(endpointStr)", type: .info)
-
-        let start = Date()
-        // Use a trusting session for localhost to support self-signed certs during development
-        let session: URLSession = {
-            if let host = url.host, host == "localhost" || host == "127.0.0.1" {
-                return URLSession(configuration: .default, delegate: LocalhostTrustDelegate(allowedHost: host), delegateQueue: nil)
-            }
-            return URLSession.shared
-        }()
-
-        session.dataTask(with: request) { data, response, error in
-            if let error = error {
-                self.delegate?.logToConsole("Native fetch error: \(error.localizedDescription)", type: .error)
-                completion(.failure(error))
-                return
-            }
-            guard let http = response as? HTTPURLResponse else {
-                completion(.failure(NSError(domain: "FreedomNative", code: -1004, userInfo: [NSLocalizedDescriptionKey: "No HTTP response"])) )
-                return
-            }
-            guard (200..<300).contains(http.statusCode) else {
-                self.delegate?.logToConsole("HTTP \(http.statusCode) from native fetch", type: .error)
-                completion(.failure(NSError(domain: "FreedomNative", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: "HTTP \(http.statusCode)"])) )
-                return
-            }
-            let text = String(data: data ?? Data(), encoding: .utf8) ?? ""
-            var token = text
-            if let d = data {
-                do {
-                    let json = try JSONSerialization.jsonObject(with: d, options: [])
-                    if let dict = json as? [String: Any] {
-                        if let t = dict["token"] as? String { token = t }
-                        else if let t = dict["access_token"] as? String { token = t }
-                        else if let dataObj = dict["data"] as? [String: Any], let t = dataObj["token"] as? String { token = t }
-                        else if let resultObj = dict["result"] as? [String: Any], let t = resultObj["token"] as? String { token = t }
-                    }
-                } catch {
-                    // Not JSON, keep raw text
-                }
-            }
-            let elapsed = Int(Date().timeIntervalSince(start) * 1000)
-            self.delegate?.logToConsole("✅ Native received token (\(elapsed)ms)", type: .success)
-
-            // Apply optional token delay
-            let delayMs = self.tokenDelay
-            if delayMs > 0 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(delayMs)) {
-                    completion(.success(token))
-                }
-            } else {
-                completion(.success(token))
-            }
-        }.resume()
     }
 
     // Generic native dynamic API call
@@ -825,54 +506,5 @@ class FreedomBridge {
             self.delegate?.logToConsole("✅ dynamicApi success for \(method) \(urlString)", type: .success)
             completion(.success(text))
         }.resume()
-    }
-}
-
-// Extension to provide ready-to-use scripts
-extension FreedomBridge {
-    
-    // Get a minimal version of the script for quick testing
-    func getMinimalMockScript() -> String {
-        return """
-        console.log('🔧 Minimal Freedom Mock Loading...');
-        
-        window.FreedomApp = {
-            authorize: () => 'minimal-test-token-' + Date.now(),
-            closeSplashScreen: function() {
-                console.log('FreedomApp.closeSplashScreen() called (minimal)');
-                try {
-                    window.webkit.messageHandlers.freedomNative.postMessage({
-                        action: 'closeSplashScreen',
-                        timestamp: Date.now()
-                    });
-                } catch (e) {
-                    console.log('closeSplashScreen bridge not available');
-                }
-            }
-        };
-        
-        window.FreedomWebApp = {
-            onAuthSuccess: (token) => console.log('Auth success:', token),
-            onAuthError: () => console.log('Auth error'),
-            onAuthDismissed: () => console.log('Auth dismissed')
-        };
-        
-        console.log('✅ Minimal Freedom Mock Ready');
-        """
-    }
-    
-    // Get version info
-    func getVersionInfo() -> [String: Any] {
-        return [
-            "version": "1.0.0",
-            "platform": platformName,
-            "injectionTime": "atDocumentStart",
-            "features": [
-                "tokenGeneration",
-                "configurationUpdates",
-                "nativeLogging",
-                "eventDispatching"
-            ]
-        ]
     }
 }

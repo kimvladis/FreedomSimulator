@@ -14,6 +14,7 @@
 		930AFEEB2E9F8692002E994E /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 930AFEEA2E9F8692002E994E /* AppConfig.swift */; };
 		93163DA22E9E814000D09835 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 93163DA12E9E814000D09835 /* Assets.xcassets */; };
 		93D627112E9E4675002030F9 /* FreedomBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93D627102E9E4675002030F9 /* FreedomBridge.swift */; };
+		93D93D422FEAAD7D00969225 /* MainSimulatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93D93D412FEAAD7D00969225 /* MainSimulatorView.swift */; };
 		93FACE110000000000000001 /* TelegramAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93FACE100000000000000001 /* TelegramAuthService.swift */; };
 /* End PBXBuildFile section */
 
@@ -29,6 +30,7 @@
 		930AFEF02E9F9716002E994E /* Development.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Development.xcconfig; sourceTree = "<group>"; };
 		93163DA12E9E814000D09835 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		93D627102E9E4675002030F9 /* FreedomBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreedomBridge.swift; sourceTree = "<group>"; };
+		93D93D412FEAAD7D00969225 /* MainSimulatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainSimulatorView.swift; sourceTree = "<group>"; };
 		93FACE100000000000000001 /* TelegramAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelegramAuthService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -73,6 +75,7 @@
 				2A0001020000000000000001 /* ViewController.swift */,
 				2A0001030000000000000001 /* Info.plist */,
 				2A0001040000000000000001 /* FullscreenWebViewController.swift */,
+				93D93D412FEAAD7D00969225 /* MainSimulatorView.swift */,
 			);
 			path = "FreedomSimulator-iOS";
 			sourceTree = "<group>";
@@ -148,6 +151,7 @@
 			files = (
 				2A0000020000000000000001 /* ViewController.swift in Sources */,
 				9305189B2E8B59480078F37D /* SplashScreenView.swift in Sources */,
+				93D93D422FEAAD7D00969225 /* MainSimulatorView.swift in Sources */,
 				2A0000010000000000000001 /* AppDelegate.swift in Sources */,
 				930AFEEB2E9F8692002E994E /* AppConfig.swift in Sources */,
 				2A0000040000000000000001 /* FullscreenWebViewController.swift in Sources */,
