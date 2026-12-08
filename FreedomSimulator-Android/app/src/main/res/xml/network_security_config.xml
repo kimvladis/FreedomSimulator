@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android twin of the iOS ATS exceptions (NSAllowsArbitraryLoads / NSAllowsLocalNetworking):
+     a QA tool that must reach http dev servers. User CAs are trusted so a debugging proxy
+     (Proxyman, Charles) can read the traffic, as an installed profile does on iOS. -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="AcceptsUserCertificates,InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -1,0 +1,17 @@
+.gradle/
+build/
+/app/build/
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+*.iml
+*.apk
+*.aab
+
+# Machine-local: sdk.dir plus FREEDOM_* settings (the Android twin of Development.xcconfig)
+local.properties
+
+# Signing keys
+*.jks
+*.keystore

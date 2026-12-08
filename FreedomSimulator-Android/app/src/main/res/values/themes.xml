@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose draws the UI; the window theme only needs no action bar. -->
+    <style name="Theme.FreedomSimulator" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.FreedomSimulator.Fullscreen" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

@@ -2,6 +2,8 @@
 
 A macOS native application that simulates the Freedom superapp environment for testing web applications that require `window.FreedomApp.authorize()` functionality.
 
+> An Android version lives in [`FreedomSimulator-Android/`](FreedomSimulator-Android/README.md) (Kotlin, Jetpack Compose). It shares the QA fixtures in `FreedomSimulator-iOS/Mocks/`.
+
 ## Overview
 
 This simulator solves the problem of testing Freedom WebView integrations without access to the actual superapp. It provides a native macOS app with WKWebView that:
