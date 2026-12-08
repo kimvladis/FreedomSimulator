@@ -8,6 +8,7 @@ captures/
 *.iml
 *.apk
 *.aab
+/dist/
 
 # Machine-local: sdk.dir plus FREEDOM_* settings (the Android twin of Development.xcconfig)
 local.properties

@@ -18,6 +18,30 @@ fun setting(key: String): String = localProperties.getProperty(key) ?: System.ge
 
 fun String.asBuildConfigString(): String = "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
+// Release signing key, kept outside the repo. Its password comes from RELEASE_STORE_PASSWORD
+// (local.properties or env, e.g. CI) or, on macOS, from the login keychain item below, added with
+// `security add-generic-password -a "$USER" -s freedom-simulator-release-key -w`.
+val releaseStoreFile = file(
+    setting("RELEASE_STORE_FILE").ifEmpty {
+        "${System.getProperty("user.home")}/.android/keystores/freedom-simulator-release.p12"
+    }
+)
+val releaseKeyAlias = setting("RELEASE_KEY_ALIAS").ifEmpty { "freedom-simulator" }
+
+fun keychainPassword(service: String): String = try {
+    providers.exec {
+        commandLine("security", "find-generic-password", "-s", service, "-w")
+        isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim()
+} catch (e: Exception) {
+    "" // not macOS, or no such item
+}
+
+val releasePassword: String = setting("RELEASE_STORE_PASSWORD").ifEmpty {
+    if (releaseStoreFile.exists()) keychainPassword("freedom-simulator-release-key") else ""
+}
+val hasReleaseKey = releaseStoreFile.exists() && releasePassword.isNotEmpty()
+
 android {
     namespace = "com.freedomsimulator.android"
     compileSdk = 35
@@ -34,6 +58,18 @@ android {
         buildConfigField("String", "FREEDOM_MINIAPP_URL", setting("FREEDOM_MINIAPP_URL").asBuildConfigString())
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storeType = "pkcs12"
+                storePassword = releasePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releasePassword // PKCS12: one password for store and key
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".dev"
@@ -42,8 +78,19 @@ android {
         release {
             isMinifyEnabled = false
             manifestPlaceholders["appLabel"] = "Freedom Simulator"
-            // Internal QA tool: sign release with the debug key so it installs without a keystore.
-            signingConfig = signingConfigs.getByName("debug")
+            // APKs signed with different keys don't install over each other, so a release built
+            // without the key works but can't update one built with it: say so.
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                if (gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }) {
+                    logger.warn(
+                        "⚠️ Release key not found ($releaseStoreFile, password via RELEASE_STORE_PASSWORD " +
+                            "or the keychain item freedom-simulator-release-key): signing release with the debug key."
+                    )
+                }
+                signingConfigs.getByName("debug")
+            }
         }
     }
 

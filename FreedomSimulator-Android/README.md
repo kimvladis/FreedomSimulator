@@ -34,7 +34,33 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 The debug build installs as `com.freedomsimulator.android.dev` ("Freedom (Dev)"); release as
-`com.freedomsimulator.android`, signed with the debug key so it installs without a keystore.
+`com.freedomsimulator.android` ("Freedom Simulator").
+
+### Release signing
+
+Releases are signed with the team's key so a new APK installs over the previous one
+(`CN=Freedom Simulator, OU=QA`, certificate SHA-256
+`DF:A0:51:2B:48:6F:B5:8B:96:6C:EE:E6:17:C4:35:B9:D0:5D:DE:80:98:E3:7F:86:32:FA:07:92:04:37:52:4C`).
+It never goes in the repo:
+
+- the keystore: `~/.android/keystores/freedom-simulator-release.p12` (or `RELEASE_STORE_FILE`),
+  alias `freedom-simulator` (or `RELEASE_KEY_ALIAS`);
+- its password: the macOS login keychain item `freedom-simulator-release-key`, or
+  `RELEASE_STORE_PASSWORD` in `local.properties` / the environment (CI).
+
+To build releases on another Mac, copy the keystore there and add the password:
+
+```bash
+security add-generic-password -a "$USER" -s freedom-simulator-release-key -w
+```
+
+Without the key, `assembleRelease` still works but signs with the debug key and says so; such an
+APK won't install over one signed with the team's key (uninstall first). Keep the keystore and its
+password backed up in the team's password manager: a lost key means every tester reinstalls.
+
+```bash
+./gradlew :app:assembleRelease   # app/build/outputs/apk/release/app-release.apk
+```
 
 ## Configuration
 
