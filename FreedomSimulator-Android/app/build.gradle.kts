@@ -59,8 +59,9 @@ android {
 
     sourceSets {
         getByName("main") {
-            // One set of QA fixtures for both apps: the iOS Mocks/*.json land at the assets root,
-            // the same flat layout MockResponseStore reads on iOS.
+            // Shared with the iOS app instead of copied, both landing at the assets root:
+            // the bridge script, and the QA fixtures (the flat layout MockResponseStore reads on iOS).
+            assets.srcDir("../../Shared/bridge")
             assets.srcDir("../../FreedomSimulator-iOS/Mocks")
         }
     }

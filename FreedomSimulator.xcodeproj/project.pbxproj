@@ -13,6 +13,7 @@
 		9305189B2E8B59480078F37D /* SplashScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9305189A2E8B59480078F37D /* SplashScreenView.swift */; };
 		930AFEEB2E9F8692002E994E /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 930AFEEA2E9F8692002E994E /* AppConfig.swift */; };
 		93163DA22E9E814000D09835 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 93163DA12E9E814000D09835 /* Assets.xcassets */; };
+		93B71D020000000000000001 /* freedom-bridge.js in Resources */ = {isa = PBXBuildFile; fileRef = 93B71D010000000000000001 /* freedom-bridge.js */; };
 		933ACF423000DA670085AEEE /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 933ACF413000DA670085AEEE /* SceneDelegate.swift */; };
 		933ACF443000DF230085AEEE /* MockResponseStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 933ACF433000DF230085AEEE /* MockResponseStore.swift */; };
 		933ACF483000DF920085AEEE /* get.card.card.bank.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF473000DF920085AEEE /* get.card.card.bank.json */; };
@@ -59,6 +60,7 @@
 		930AFEEE2E9F96A8002E994E /* Production.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Production.xcconfig; sourceTree = "<group>"; };
 		930AFEF02E9F9716002E994E /* Development.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Development.xcconfig; sourceTree = "<group>"; };
 		93163DA12E9E814000D09835 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		93B71D010000000000000001 /* freedom-bridge.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "freedom-bridge.js"; path = "Shared/bridge/freedom-bridge.js"; sourceTree = SOURCE_ROOT; };
 		933ACF413000DA670085AEEE /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		933ACF433000DF230085AEEE /* MockResponseStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockResponseStore.swift; sourceTree = "<group>"; };
 		933ACF473000DF920085AEEE /* get.card.card.bank.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = get.card.card.bank.json; sourceTree = "<group>"; };
@@ -140,6 +142,7 @@
 				933ACF413000DA670085AEEE /* SceneDelegate.swift */,
 				933ACF433000DF230085AEEE /* MockResponseStore.swift */,
 				933ACF463000DF8C0085AEEE /* Mocks */,
+				93B71D010000000000000001 /* freedom-bridge.js */,
 			);
 			path = "FreedomSimulator-iOS";
 			sourceTree = "<group>";
@@ -242,6 +245,7 @@
 				933ACF763000DFFA0085AEEE /* post.payment.mobile.pay.json in Resources */,
 				933ACF783000DFFA0085AEEE /* post.payment.tax-arrears.json in Resources */,
 				93163DA22E9E814000D09835 /* Assets.xcassets in Resources */,
+				93B71D020000000000000001 /* freedom-bridge.js in Resources */,
 				933ACF523000DFE70085AEEE /* get.money-transfer.money-transfer.beneficiary.broker.account.json in Resources */,
 				933ACF543000DFE80085AEEE /* post.account.accounts.statement.turnover.json in Resources */,
 				933ACF5E3000DFEF0085AEEE /* post.card.details.json in Resources */,

@@ -2,7 +2,7 @@
 
 A macOS native application that simulates the Freedom superapp environment for testing web applications that require `window.FreedomApp.authorize()` functionality.
 
-> An Android version lives in [`FreedomSimulator-Android/`](FreedomSimulator-Android/README.md) (Kotlin, Jetpack Compose). It shares the QA fixtures in `FreedomSimulator-iOS/Mocks/`.
+> An Android version lives in [`FreedomSimulator-Android/`](FreedomSimulator-Android/README.md) (Kotlin, Jetpack Compose). Both apps inject the same bridge script, [`Shared/bridge/freedom-bridge.js`](Shared/bridge/freedom-bridge.js), and serve the same QA fixtures from `FreedomSimulator-iOS/Mocks/`.
 
 ## Overview
 

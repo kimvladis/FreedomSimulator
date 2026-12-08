@@ -42,7 +42,7 @@ class FreedomBridge(
     private val authClient = AuthClient()
     private val apiClient = DynamicApiClient(appContext)
 
-    /** The document-start script: config first, then assets/freedom-bridge.js. */
+    /** The document-start script: config first, then Shared/bridge/freedom-bridge.js (an asset). */
     val script: String by lazy {
         val config = JSONObject()
             .put("apiEndpoint", apiEndpoint)

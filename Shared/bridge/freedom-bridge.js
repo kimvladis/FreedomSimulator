@@ -1,13 +1,15 @@
 // Freedom host bridge: window.FreedomApp / window.FreedomWebApp as the superapp exposes them.
 //
-// A port of the script in FreedomSimulator-iOS/FreedomBridge.swift (getFreedomMockScript) with
-// one change: every message to native goes through __post(), so the same file works on
+// One file for both simulators: the iOS app bundles it as a resource (FreedomBridge.swift,
+// getFreedomMockScript) and the Android app as an asset (FreedomBridge.kt). Every message to
+// native goes through __post(), which picks the platform's channel:
 //   - iOS:     window.webkit.messageHandlers.<channel>.postMessage(object)
 //   - Android: window.<channel>.postMessage(string)  (WebMessageListener / JavascriptInterface)
 // Channels: freedomNative (actions) and freedomLog (logging).
 //
-// Native prepends `window.__FREEDOM_NATIVE_CONFIG__ = {...};` and injects the result at document
-// start, before any page script runs. The account's password never reaches the page.
+// Native prepends `window.__FREEDOM_NATIVE_CONFIG__ = { apiEndpoint, platform };` and injects the
+// result at document start, before any page script runs. The account's password never reaches
+// the page. Keep it ES5 with no build step: it runs as-is in WKWebView and Android WebView.
 (function (mockConfig) {
     console.log('🚀 Freedom Mock Script Loading...');
 

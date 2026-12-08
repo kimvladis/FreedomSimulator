@@ -13,6 +13,7 @@ native side of every bridge action. Kotlin, Jetpack Compose, `androidx.webkit`.
 | `FreedomApp.searchContacts(text)` | Address book (asks for `READ_CONTACTS` on first use); answers `FreedomWebApp.onContactsResult([...])`, in call order |
 | `FreedomApp.closeSplashScreen()` | Hides the splash; no close button |
 | `FreedomApp.backToApp()` | Closes the WebView |
+| `<input type="file">` | "Take photo" or "Choose files" when images are accepted and a camera is available, straight to the camera with `capture`, several files with `multiple` |
 
 The main screen has the hermes account, theme and language (passed as `?theme=&language=`),
 the console, "Clear auth cache" and the reference configuration, like the iOS app.
@@ -59,8 +60,9 @@ Keystore. Neither reaches the page or the console.
   a phone needs its own VPN.
 - **Bridge transport**: iOS posts objects to `webkit.messageHandlers.<channel>`; here
   `WebViewCompat.addWebMessageListener` creates `window.freedomNative` / `window.freedomLog` whose
-  `postMessage` takes a string. `assets/freedom-bridge.js` handles both through `__post()`.
-  Channels and the document-start script are limited to the mini-app URL's origin.
+  `postMessage` takes a string. The one script both apps inject, `Shared/bridge/freedom-bridge.js`,
+  handles both through `__post()`. Channels and the document-start script are limited to the
+  mini-app URL's origin.
 - **Old WebViews**: without `DOCUMENT_START_SCRIPT` the script is injected on page start (can
   race page scripts); without `WEB_MESSAGE_LISTENER` the channels fall back to
   `addJavascriptInterface` for any origin. Both are logged; update Android System WebView.
@@ -74,11 +76,12 @@ Keystore. Neither reaches the page or the console.
 ## Layout
 
 ```
+../Shared/bridge/freedom-bridge.js  the injected script, shared with iOS
 app/src/main/
-  assets/freedom-bridge.js          the injected script (platform-neutral)
   java/com/freedomsimulator/android/
     MainActivity.kt, ui/MainScreen.kt      main screen (MainSimulatorView.swift)
     web/WebViewActivity.kt, WebViewScreen.kt   fullscreen WebView (FullscreenWebViewController.swift)
+    web/FileChooser.kt                     <input type="file">: picker and camera
     bridge/FreedomBridge.kt                message dispatch (FreedomBridge.swift)
     bridge/AuthClient.kt                   hermes login
     bridge/DynamicApiClient.kt, MockResponseStore.kt, FallbackMocks.kt
@@ -87,12 +90,11 @@ app/src/main/
     console/Console.kt                     process-wide log
 ```
 
-The QA fixtures are not copied: Gradle adds `../FreedomSimulator-iOS/Mocks` as an assets
-directory, so both apps serve the same `*.json`.
+Nothing is copied between the apps: Gradle adds `../Shared/bridge` and
+`../FreedomSimulator-iOS/Mocks` as assets directories, and the iOS target bundles
+`Shared/bridge/freedom-bridge.js` as a resource. Change the bridge in that one file.
 
 ## Not done yet
 
-- iOS still builds its own copy of the script in `FreedomBridge.swift`; moving it to the shared
-  `freedom-bridge.js` would keep the two from drifting.
-- `<input type="file" capture>` opens the system picker but doesn't start the camera directly.
-- No instrumented (on-device) tests; JVM unit tests cover mock matching and phone matching.
+- No instrumented (on-device) tests; JVM unit tests cover mock matching, phone matching and the
+  file input's accept types.

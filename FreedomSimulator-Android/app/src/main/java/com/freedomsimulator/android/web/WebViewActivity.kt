@@ -77,12 +77,8 @@ class WebViewActivity : ComponentActivity(), FreedomBridge.Host {
         }
     }
 
-    // <input type="file">: WebView on Android needs the app to run the picker.
-    private var fileCallback: ValueCallback<Array<Uri>>? = null
-    private val fileChooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
-        fileCallback = null
-    }
+    // <input type="file">: WebView on Android needs the app to run the picker (and the camera).
+    private val fileChooser = FileChooser(this)
 
     // searchContacts: one serial worker so results come back in call order (the page matches FIFO).
     private val contactsDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
@@ -110,6 +106,7 @@ class WebViewActivity : ComponentActivity(), FreedomBridge.Host {
         }
         val endpoint = intent.getStringExtra(EXTRA_ENDPOINT) ?: AppConfig.apiEndpoint
 
+        fileChooser.clearCapturedPhotos()
         contacts = ContactsSearch(this)
         bridge = FreedomBridge(this, lifecycleScope, this, CredentialsStore(this).load(), endpoint)
         bridgeScript = bridge.script
@@ -139,8 +136,7 @@ class WebViewActivity : ComponentActivity(), FreedomBridge.Host {
     override fun onDestroy() {
         destroyed = true
         mainHandler.removeCallbacksAndMessages(null)
-        fileCallback?.onReceiveValue(null)
-        fileCallback = null
+        fileChooser.cancel()
         pendingContactSearches.clear()
         if (::webView.isInitialized) {
             webView.stopLoading()
@@ -409,16 +405,8 @@ class WebViewActivity : ComponentActivity(), FreedomBridge.Host {
             filePathCallback: ValueCallback<Array<Uri>>?,
             fileChooserParams: WebChromeClient.FileChooserParams?,
         ): Boolean {
-            val intent = fileChooserParams?.createIntent() ?: return false
-            fileCallback?.onReceiveValue(null)
-            fileCallback = filePathCallback
-            return try {
-                fileChooser.launch(intent)
-                true
-            } catch (e: ActivityNotFoundException) {
-                fileCallback = null
-                false
-            }
+            if (filePathCallback == null || fileChooserParams == null) return false
+            return fileChooser.show(filePathCallback, fileChooserParams)
         }
     }
 
