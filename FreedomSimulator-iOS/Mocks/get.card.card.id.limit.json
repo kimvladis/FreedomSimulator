@@ -1,0 +1,18 @@
+[{
+  "req": {
+    "url": "/card/card/3477995664/limit",
+    "headers": {},
+    "body": {}
+  },
+  "res": "500 Unexpected error"
+},
+{
+  "iteration": 2,
+  "res": "500 Unexpected error"
+},
+  {
+    "iteration": 3,
+    "req": {"url": "/card/card/000100000000000000000008605466/limit"},
+    "res": [{"id":35,"type":"На снятие наличных","period":"c.months","value":500000.0,"used":0.0,"balance":500000.0,"currency":"KZT","limitType":"TRANSACTION_AMOUNT","currencyExp":2,"typeCode":"LMTTZ06","active":true,"limitStatus":"DEFAULT","description":["Этот лимит не даст мошенникам снять наличные, если они завладеют вашей картой;"]},{"id":53,"type":"На безналичные операции","period":"c.months","value":5000000.0,"used":0.0,"balance":5000000.0,"currency":"KZT","limitType":"TRANSACTION_AMOUNT","currencyExp":2,"typeCode":"LMTTZ26","active":true,"limitStatus":"DEFAULT","description":["Это лимит по всем безналичным операциям через POS-терминалы банков;","Определите сумму, после которой невозможно провести операцию. Это поможет сохранить деньги, если карта попадет к мошенникам."]},{"id":65,"type":"На интернет платежи","period":"c.months","value":50000.0,"used":0.0,"balance":50000.0,"currency":"KZT","limitType":"TRANSACTION_AMOUNT","currencyExp":2,"typeCode":"LMTTZ29","active":true,"limitStatus":"DEFAULT","description":["Лимит на покупки и платежи в интернете обновляется каждый первый день нового месяца;","Этот лимит поможет обезопасить ваши транзакции в интернете."]}]
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "req": {
+    "headers": {},
+    "body": {
+      "lang": "RU",
+      "accounts": [
+        "KZ39551B529756536KZT",
+        "KZ41551B529620686USD",
+        "KZ61551B529618112RUB",
+        "KZ11551B529512837CNY",
+        "KZ13551B529510189TRY"
+      ]
+    }
+  },
+  "res": {
+    "url": "https://betamy.bankffin.kz/file/file/fb48a6b9-881f-4a2d-9748-f9b85736f8bd"
+  }
+}

@@ -1,0 +1,43 @@
+[{
+  "req": {
+    "url": "/account/accounts/statement/turnover",
+    "body": {
+      "lang": "RU",
+      "accounts": [
+        "KZ39551B529756536KZT",
+        "KZ41551B529620686USD",
+        "KZ61551B529618112RUB",
+        "KZ11551B529512837CNY",
+        "KZ13551B529510189TRY"
+      ],
+      "fromDate": "2026-06-17",
+      "toDate": "2026-06-17"
+    }
+  },
+  "res": {
+    "error": "400",
+    "comment": "получаем ошибку неправильного формата даты"
+  }
+},
+{
+  "iteration": 2,
+  "res": {
+    "error": "400",
+    "comment": "получаем ошибку неправильного формата даты"
+  }
+},
+{
+  "iteration": 3,
+  "req": {
+    "lang": "RU",
+    "accounts": [
+      "KZ50551B729251417KZT",
+      "KZ14551B729231475USD",
+      "KZ65551B729231151EUR",
+      "KZ13551B729230855RUB"
+    ],
+    "fromDate": "02.06.2026",
+    "toDate": "17.06.2026"
+  },
+  "res": {"result":"https://betamy.bankffin.kz/file/file/378496a8-1694-46dd-87e0-870b8d50c694"}
+}]

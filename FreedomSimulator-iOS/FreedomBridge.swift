@@ -22,60 +22,27 @@ class FreedomBridge {
     }
 
     // Configuration
-    private var apiEndpoint: String = "https://ai-chat.chocodev.kz/api/auth/generate-token"
-    private var apiKey: String = ""
+    private var apiEndpoint: String = AppConfig.defaultTokenEndpoint
+    // The hermes account authorize() signs in with (login + password from the main screen).
+    private var credentials: LoginCredentials = .empty
 
-    // Telegram auth configuration (seeded from Info.plist / xcconfig, overridable via env / UserDefaults)
-    private var telegramAuthEnabled: Bool = false
-    private var telegramBotUsername: String = ""
-    private var telegramStatusEndpoint: String = ""
-    private var telegramExchangeEndpoint: String = ""
-    // Retained while a Telegram auth flow is in progress (the flow outlives the local scope).
-    private var telegramAuthService: TelegramAuthService?
+    private let contactsSearchService = ContactsSearchService()
 
     weak var delegate: FreedomBridgeDelegate?
 
     init() {
         print("🔗 FreedomBridge initialized")
-        // Optionally seed API key from environment variable FREEDOM_API_KEY
-        if let key = ProcessInfo.processInfo.environment["FREEDOM_API_KEY"], !key.isEmpty {
-            self.apiKey = key
-        }
         // Optionally seed API endpoint from environment variable FREEDOM_API_ENDPOINT
         if let ep = ProcessInfo.processInfo.environment["FREEDOM_API_ENDPOINT"], !ep.isEmpty {
             self.apiEndpoint = ep
         }
-        seedTelegramConfig()
     }
 
-    /// Telegram auth config comes from the build config (Info.plist via xcconfig); the bot username
-    /// and endpoints are static per environment. `TelegramAuthEnabled` can be overridden at runtime
-    /// via the `telegramAuthEnabled` UserDefaults key (e.g. a debug toggle) or the
-    /// `TELEGRAM_AUTH_ENABLED` env var. The flow only engages when a bot username is present.
-    private func seedTelegramConfig() {
-        let info = Bundle.main.infoDictionary
-        telegramBotUsername = (info?["TelegramBotUsername"] as? String) ?? ""
-        telegramStatusEndpoint = (info?["TelegramStatusEndpoint"] as? String) ?? ""
-        telegramExchangeEndpoint = (info?["TelegramExchangeEndpoint"] as? String) ?? ""
-
-        func truthy(_ s: String?) -> Bool {
-            guard let v = s?.lowercased() else { return false }
-            return v == "1" || v == "true" || v == "yes" || v == "on"
-        }
-        telegramAuthEnabled = truthy(info?["TelegramAuthEnabled"] as? String)
-        if let override = UserDefaults.standard.object(forKey: "telegramAuthEnabled") as? Bool {
-            telegramAuthEnabled = override
-        }
-        if let env = ProcessInfo.processInfo.environment["TELEGRAM_AUTH_ENABLED"], !env.isEmpty {
-            telegramAuthEnabled = truthy(env)
-        }
-    }
-    
-    func updateConfig(apiEndpoint: String? = nil, apiKey: String? = nil) {
+    func updateConfig(apiEndpoint: String? = nil, credentials: LoginCredentials? = nil) {
         if let ep = apiEndpoint, !ep.isEmpty { self.apiEndpoint = ep }
-        if let key = apiKey, !key.isEmpty { self.apiKey = key }
-        let masked = self.apiKey.isEmpty ? "(empty)" : "******"
-        delegate?.logToConsole("🔧 Updated config: endpoint=\(self.apiEndpoint), apiKey=\(masked)", type: .info)
+        if let credentials = credentials { self.credentials = credentials }
+        let login = self.credentials.login.isEmpty ? "(none)" : self.credentials.login
+        delegate?.logToConsole("🔧 Updated config: endpoint=\(self.apiEndpoint), login=\(login)", type: .info)
     }
 
     // Delegate to trust self-signed localhost certificates for native URLSession
@@ -100,9 +67,9 @@ class FreedomBridge {
             console.log('🚀 Freedom Mock Script Loading...');
             
             // Configuration from native side
+            // The account's password never reaches the page: native signs in.
             const mockConfig = {
-                apiEndpoint: '\(apiEndpoint)',
-                apiKey: '\(apiKey)'
+                apiEndpoint: '\(apiEndpoint)'
             };
 
             // Native logging bridge
@@ -138,9 +105,10 @@ class FreedomBridge {
                 authorize: function() {
                     nativeLog('FreedomApp.authorize() called', 'info');
 
-                    // Authorization always goes through the native side (Telegram flow).
+                    // Authorization goes through the native side: it signs the account in at
+                    // hermes /api/auth/login (URLSession, so no CORS) and resolves this Promise with the token.
                     const endpoint = mockConfig.apiEndpoint || '';
-                    const headers = { 'x-api-key': mockConfig.apiKey, 'Accept': 'application/json' };
+                    const headers = { 'Accept': 'application/json' };
                     const id = 'req_' + nativeFetch.nextId++;
                     nativeLog('Requesting native token fetch (id=' + id + ')', 'info');
                     return new Promise(function(resolve, reject) {
@@ -204,6 +172,17 @@ class FreedomBridge {
                     } catch (e) {
                         nativeLog('dynamicApi bridge not available: ' + e.message, 'warning');
                     }
+                },
+
+                searchContacts: function(text) {
+                    nativeLog('FreedomApp.searchContacts() called', 'info');
+                    // No try/catch: if the bridge is missing, the throw lets the web app drop its
+                    // pending request instead of waiting for an onContactsResult that never comes.
+                    window.webkit.messageHandlers.freedomNative.postMessage({
+                        action: 'searchContacts',
+                        text: text == null ? '' : String(text),
+                        timestamp: Date.now()
+                    });
                 }
             };
             // Merge with existing FreedomApp if page defines it later/earlier
@@ -211,7 +190,7 @@ class FreedomBridge {
             // Ensure our APIs remain available if page code overwrites FreedomApp later
             function __ensureFreedomAppAPIs() {
                 if (!window.FreedomApp) window.FreedomApp = {};
-                ['authorize','backToApp','closeSplashScreen','dynamicApi'].forEach(function(k){
+                ['authorize','backToApp','closeSplashScreen','dynamicApi','searchContacts'].forEach(function(k){
                     if (typeof window.FreedomApp[k] !== 'function') {
                         window.FreedomApp[k] = __freedomAppImpl[k];
                     }
@@ -251,6 +230,12 @@ class FreedomBridge {
                     try {
                         nativeLog('FreedomWebApp.dynamicApiResult called (' + (typeof result) + ')', 'info');
                     } catch(e) {}
+                },
+
+                onContactsResult: function(contacts) {
+                    try {
+                        nativeLog('FreedomWebApp.onContactsResult called (' + (Array.isArray(contacts) ? contacts.length + ' contacts' : typeof contacts) + ')', 'info');
+                    } catch(e) {}
                 }
             };
             
@@ -286,37 +271,119 @@ class FreedomBridge {
         """
     }
     
-    // Native-side token fetch. Authorization is handled exclusively through Telegram:
-    // obtain a verified phone via the Telegram bot and exchange it for a backend token.
-    // The web mini-app just awaits the authorize() Promise, which this resolves
-    // (no JS / redirect changes). overrideEndpoint/overrideHeaders are accepted for
-    // signature compatibility with the message handler but are not used by the Telegram flow.
+    // Native-side token fetch using URLSession (bypasses WebView/CORS): POST the account's
+    // { login, password } to hermes /api/auth/login (FAIA-1865). The web mini-app just awaits
+    // the authorize() Promise, which the caller resolves with the token.
     func nativeFetchToken(overrideEndpoint: String? = nil, overrideHeaders: [String: String]? = nil, completion: @escaping (Result<String, Error>) -> Void) {
-        guard telegramAuthEnabled, !telegramBotUsername.isEmpty else {
-            delegate?.logToConsole("Telegram auth is not configured", type: .error)
-            completion(.failure(NSError(domain: "FreedomNative", code: -1000, userInfo: [NSLocalizedDescriptionKey: "Telegram auth is not configured"])))
-            return
+        func fail(_ code: Int, _ message: String) {
+            delegate?.logToConsole("❌ Token fetch failed: \(message)", type: .error)
+            completion(.failure(NSError(domain: "FreedomNative", code: code, userInfo: [NSLocalizedDescriptionKey: message])))
         }
-        delegate?.logToConsole("🔐 Routing authorization through Telegram", type: .info)
-        let cfg = TelegramAuthService.Config(
-            botUsername: telegramBotUsername,
-            statusEndpoint: telegramStatusEndpoint,
-            exchangeEndpoint: telegramExchangeEndpoint.isEmpty ? self.apiEndpoint : telegramExchangeEndpoint,
-            apiKey: self.apiKey
-        )
-        let service = TelegramAuthService(config: cfg)
-        self.telegramAuthService = service // retain for the duration of the flow
-        service.authenticate(logger: { [weak self] message, type in
+
+        let endpointStr = (overrideEndpoint?.isEmpty == false ? overrideEndpoint! : self.apiEndpoint)
+        guard let url = URL(string: endpointStr) else {
+            fail(-1002, "Invalid endpoint URL"); return
+        }
+
+        // Merge headers, giving priority to overrides (the JS side sends Accept).
+        var headers: [String: String] = [
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+        ]
+        if let overrideHeaders = overrideHeaders {
+            headers.merge(overrideHeaders.filter { !$0.value.isEmpty }) { _, new in new }
+        }
+        guard credentials.isComplete else {
+            fail(-1003, "Missing login or password (fill them in on the main screen)"); return
+        }
+        let login = credentials.tokenRequestBody["login"] ?? ""
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        for (k, v) in headers { request.setValue(v, forHTTPHeaderField: k) }
+        request.httpBody = try? JSONSerialization.data(withJSONObject: credentials.tokenRequestBody, options: [])
+
+        delegate?.logToConsole("🔐 Signing in as \(login) → \(endpointStr)", type: .info)
+
+        let start = Date()
+        // Use a trusting session for localhost to support self-signed certs during development
+        let session: URLSession = {
+            if let host = url.host, host == "localhost" || host == "127.0.0.1" {
+                return URLSession(configuration: .default, delegate: LocalhostTrustDelegate(allowedHost: host), delegateQueue: nil)
+            }
+            return URLSession.shared
+        }()
+
+        session.dataTask(with: request) { data, response, error in
+            if let error = error {
+                fail(-1004, error.localizedDescription); return
+            }
+            guard let http = response as? HTTPURLResponse else {
+                fail(-1005, "No HTTP response"); return
+            }
+            let text = String(data: data ?? Data(), encoding: .utf8) ?? ""
+            guard (200..<300).contains(http.statusCode) else {
+                // hermes words its refusals ("Wrong login or password…", 429 with a wait): show them.
+                if let d = data, let json = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                   let message = json["message"] as? String, !message.isEmpty {
+                    fail(http.statusCode, "HTTP \(http.statusCode): \(message)"); return
+                }
+                fail(http.statusCode, "HTTP \(http.statusCode) \(text.prefix(200))"); return
+            }
+            let token: String
+            if let d = data, let json = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                // Backend answers { success, token } or { success: false, error, error_code }.
+                guard let t = Self.extractToken(json) else {
+                    let message = (json["error"] as? String) ?? "No token in response"
+                    fail(-1006, message); return
+                }
+                token = t
+            } else {
+                // Not JSON: treat a non-empty body as the raw token.
+                token = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !token.isEmpty else { fail(-1006, "Empty response"); return }
+            }
+            let elapsed = Int(Date().timeIntervalSince(start) * 1000)
+            self.delegate?.logToConsole("✅ Signed in as \(login) (\(elapsed)ms)", type: .success)
+            completion(.success(token))
+        }.resume()
+    }
+
+    private static func extractToken(_ json: [String: Any]) -> String? {
+        if let t = json["token"] as? String, !t.isEmpty { return t }
+        if let t = json["access_token"] as? String, !t.isEmpty { return t }
+        if let d = json["data"] as? [String: Any], let t = d["token"] as? String, !t.isEmpty { return t }
+        if let r = json["result"] as? [String: Any], let t = r["token"] as? String, !t.isEmpty { return t }
+        return nil
+    }
+
+    // Native contacts search for window.FreedomApp.searchContacts(text). Always completes on the main
+    // queue with a JSON array literal ("[]" on denial/error) to pass to FreedomWebApp.onContactsResult,
+    // so the web app's FIFO queue gets exactly one result per call.
+    func nativeSearchContacts(text: String, completion: @escaping (String) -> Void) {
+        contactsSearchService.search(text: text, logger: { [weak self] message, type in
             self?.delegate?.logToConsole(message, type: type)
-        }) { [weak self] result in
-            self?.telegramAuthService = nil
-            completion(result)
+        }) { contacts in
+            let json = (try? JSONEncoder().encode(contacts)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+            completion(json)
         }
     }
 
     // Generic native dynamic API call
     func nativeDynamicApi(method: String, urlString: String, headers: [String: String]?, postData: String?, completion: @escaping (Result<String, Error>) -> Void) {
-        
+
+        // BUNDLED MOCKS - Serve a matching fixture from FreedomSimulator-iOS/Mocks/*.json.
+        // These take precedence over the inline mocks below; a miss falls through.
+        if let match = MockResponseStore.shared.response(method: method, urlString: urlString, postData: postData) {
+            delegate?.logToConsole("🎭 Returning bundled mock for \(match.path)", type: .info)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                completion(.success(match.body))
+            }
+            return
+        }
+        // END BUNDLED MOCKS
+
         // MOCK RESPONSE - Check if URL contains "card" and return mock data
         if urlString.lowercased().contains("card") {
             let mockCardsResponse = """
@@ -377,6 +444,7 @@ class FreedomBridge {
                     "depId": 3,
                     "iban": "KZ46551B529563116AED",
                     "balance": 0,
+            
                     "currency": "AED"
                   }
                 ]

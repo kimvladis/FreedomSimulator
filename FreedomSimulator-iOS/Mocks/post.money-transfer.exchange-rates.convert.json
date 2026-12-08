@@ -1,0 +1,16 @@
+{
+  "req": {
+    "body": {
+      "sum": 1000,
+      "sourceCurrency": "USD",
+      "targetCurrency": "KZT",
+      "isEtn": "DEBITING"
+    }
+  },
+  "res": {
+    "currency": "KZT",
+    "resultSum": 488000.0000,
+    "rate": 488.0,
+    "reverseRate": 0.00204918
+  }
+}

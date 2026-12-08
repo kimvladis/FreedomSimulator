@@ -89,7 +89,7 @@ extension FreedomLogType {
 struct LaunchConfig {
     let url: URL
     let endpoint: String?
-    let apiKey: String?
+    let credentials: LoginCredentials
 }
 
 // MARK: - Permissions
@@ -108,6 +108,7 @@ final class PermissionsPrimer: NSObject, CLLocationManagerDelegate {
         locationManager.delegate = self
         requestLocationIfNeeded()
         requestMicrophoneIfNeeded()
+        requestCameraIfNeeded()
     }
 
     private func log(_ message: String, _ type: FreedomLogType) {
@@ -150,6 +151,22 @@ final class PermissionsPrimer: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    private func requestCameraIfNeeded() {
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { granted in
+                self.log(granted ? "Camera permission granted" : "Camera permission denied",
+                         granted ? .success : .warning)
+            }
+        case .denied, .restricted:
+            log("Camera permission denied. You can enable it in Settings.", .warning)
+        case .authorized:
+            break
+        @unknown default:
+            break
+        }
+    }
+
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         switch currentStatus() {
         case .authorizedAlways, .authorizedWhenInUse:
@@ -178,17 +195,17 @@ struct MainSimulatorView: View {
 
     // Persisted settings — same UserDefaults keys as the old UIKit screen so
     // existing state migrates seamlessly.
-    @AppStorage("lastURLIndex") private var endpointIndex = 1
     @AppStorage("themeIndex") private var themeIndex = 0
     @AppStorage("languageIndex") private var languageIndex = 0
-    @AppStorage("customLocalhostUrl") private var customURL = "http://localhost:3000"
+    @AppStorage(LoginCredentials.loginKey) private var login = ""
 
     @State private var consoleFilter: ConsoleFilter = .all
     @State private var autoScroll = true
     @State private var showClearCacheConfirm = false
     @State private var didConfigure = false
     @State private var backendEndpoint: String?
-    @State private var backendKey: String?
+    // The Keychain password, loaded on appear and saved on submit / launch.
+    @State private var password = ""
 
     private let permissions = PermissionsPrimer()
 
@@ -197,6 +214,7 @@ struct MainSimulatorView: View {
             Form {
                 // Action-first: pick a target and launch. Reference config lives at the bottom.
                 targetSection
+                accountSection
                 appearanceSection
                 consoleSection
                 debugSection
@@ -214,52 +232,41 @@ struct MainSimulatorView: View {
         Section {
             infoRow("Environment", environmentName)
             infoRow("Endpoint", endpointDisplay)
-            // Sign-in goes through the Telegram bot now — not an API key.
-            HStack {
-                Text("Authorization")
-                Spacer()
-                if AppConfig.shared.telegramAuthActive {
-                    Label("Telegram", systemImage: "paperplane.fill")
-                        .labelStyle(.titleAndIcon)
-                        .foregroundStyle(.blue)
-                } else {
-                    Text("Disabled").foregroundStyle(.secondary)
-                }
-            }
-            if !AppConfig.shared.telegramBotUsername.isEmpty {
-                infoRow("Bot", "@\(AppConfig.shared.telegramBotUsername)")
-            }
-            // x-api-key is still attached to backend calls, but it isn't the login mechanism.
-            infoRow("Backend key (x-api-key)", hasAPIKey ? "Configured" : "—")
+            infoRow("Authorization", "hermes login")
+            infoRow("Account", credentials.isComplete ? credentials.login : "Missing")
             infoRow("Build", buildString)
         } header: {
             Text("Configuration")
         } footer: {
-            Text("Reference only — not needed to launch. Sign-in is handled by the Telegram bot.")
+            Text("Reference only. authorize() POSTs the account's login and password to hermes /api/auth/login.")
         }
     }
 
     private var targetSection: some View {
         Section {
-            Picker("Endpoint", selection: $endpointIndex) {
-                Text("Localhost").tag(0)
-                Text("chocodev.kz").tag(1)
-            }
-            .pickerStyle(.segmented)
-
-            if endpointIndex == 0 {
-                TextField("Custom localhost URL", text: $customURL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.URL)
-                    .font(.callout.monospaced())
-            }
+            infoRow("Mini app", URL(string: baseURLString)?.host ?? baseURLString)
         } header: {
             Text("Target")
         } footer: {
             Text(launchURL?.absoluteString ?? "Invalid URL")
                 .font(.footnote.monospaced())
                 .foregroundStyle(launchURL == nil ? Color.red : Color.secondary)
+        }
+    }
+
+    private var accountSection: some View {
+        Section {
+            TextField("Login", text: $login)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .textContentType(.username)
+            SecureField("Password", text: $password)
+                .textContentType(.password)
+                .onSubmit { PasswordStore.save(password) }
+        } header: {
+            Text("Account")
+        } footer: {
+            Text("authorize() signs this account in at hermes; the token carries the account's own IIN, phone and name. The password stays in the Keychain.")
         }
     }
 
@@ -350,7 +357,7 @@ struct MainSimulatorView: View {
             } label: {
                 Label("Clear auth cache", systemImage: "trash")
             }
-            .confirmationDialog("Clear cached Telegram token and WebView data?",
+            .confirmationDialog("Clear WebView cookies and localStorage?",
                                 isPresented: $showClearCacheConfirm,
                                 titleVisibility: .visible) {
                 Button("Clear", role: .destructive) { clearAuthCache() }
@@ -359,7 +366,7 @@ struct MainSimulatorView: View {
         } header: {
             Text("Debug")
         } footer: {
-            Text("Wipes the cached Telegram token and WebView cookies/localStorage so you can re-test auth from scratch.")
+            Text("Wipes WebView cookies/localStorage so the web app re-runs authorize() from scratch (e.g. after switching account).")
         }
     }
 
@@ -378,7 +385,7 @@ struct MainSimulatorView: View {
             .padding(.vertical, 6)
         }
         .modifier(LaunchButtonStyle())
-        .disabled(launchURL == nil)
+        .disabled(launchURL == nil || !credentials.isComplete)
         .padding(.horizontal)
         .padding(.vertical, 10)
         .background(.bar)
@@ -396,12 +403,9 @@ struct MainSimulatorView: View {
 
     private var themeCode: String { themeIndex == 1 ? "dark" : "light" }
 
-    private var baseURLString: String {
-        if endpointIndex == 0 {
-            return customURL.isEmpty ? "http://localhost:3000" : customURL
-        }
-        return "https://ai-chat.chocodev.kz"
-    }
+    private var credentials: LoginCredentials { LoginCredentials(login: login, password: password) }
+
+    private var baseURLString: String { AppConfig.miniAppURL }
 
     private var launchURL: URL? {
         URL(string: "\(baseURLString)?theme=\(themeCode)&language=\(languageCode)")
@@ -409,7 +413,8 @@ struct MainSimulatorView: View {
 
     private var launchSubtitle: String {
         let host = URL(string: baseURLString)?.host ?? baseURLString
-        return "\(host) · \(themeCode) · \(languageCode)"
+        let account = login.isEmpty ? "no account" : login
+        return "\(account) · \(host) · \(themeCode) · \(languageCode)"
     }
 
     private var environmentName: String {
@@ -418,13 +423,9 @@ struct MainSimulatorView: View {
     }
 
     private var endpointDisplay: String {
-        let endpoint = AppConfig.shared.apiEndpoint
+        let endpoint = backendEndpoint ?? AppConfig.shared.apiEndpoint
         if endpoint.isEmpty { return "—" }
         return URL(string: endpoint)?.host ?? endpoint
-    }
-
-    private var hasAPIKey: Bool {
-        !(backendKey ?? AppConfig.shared.apiKey).isEmpty
     }
 
     private var buildString: String {
@@ -441,6 +442,7 @@ struct MainSimulatorView: View {
         didConfigure = true
 
         AppConfig.shared.printConfig()
+        password = PasswordStore.read() ?? ""
         resolveBackend()
         permissions.prime(console: console)
 
@@ -448,28 +450,27 @@ struct MainSimulatorView: View {
         console.log("Pick a target and tap Launch to test your app", type: .info)
     }
 
-    /// Resolves the effective API endpoint/key from env vars or saved defaults,
-    /// persisting env + xcconfig values for later launches (mirrors the old flow).
+    /// Resolves the effective login endpoint: scheme env var, then xcconfig, then saved
+    /// defaults — so a stale saved endpoint (e.g. the old generate-token host) can't override
+    /// the build config. Persists the result for later launches (mirrors the old flow).
     private func resolveBackend() {
         let defaults = UserDefaults.standard
-        let env = ProcessInfo.processInfo.environment
-        let envEndpoint = env["FREEDOM_API_ENDPOINT"]
-        let envApiKey = env["FREEDOM_API_KEY"]
+        let envEndpoint = ProcessInfo.processInfo.environment["FREEDOM_API_ENDPOINT"]
         let savedEndpoint = defaults.string(forKey: "apiEndpoint")
-        let savedApiKey = defaults.string(forKey: "apiKey")
-
-        backendEndpoint = (envEndpoint?.isEmpty == false) ? envEndpoint : savedEndpoint
-        backendKey = (envApiKey?.isEmpty == false) ? envApiKey : savedApiKey
-
-        if let envEndpoint, !envEndpoint.isEmpty { defaults.set(envEndpoint, forKey: "apiEndpoint") }
-        if let envApiKey, !envApiKey.isEmpty { defaults.set(envApiKey, forKey: "apiKey") }
 
         let cfg = AppConfig.shared
-        if !cfg.apiEndpoint.isEmpty { defaults.set(cfg.apiEndpoint, forKey: "apiEndpoint") }
-        if !cfg.apiKey.isEmpty { defaults.set(cfg.apiKey, forKey: "apiKey") }
+        func firstNonEmpty(_ values: String?...) -> String? {
+            values.first { $0?.isEmpty == false } ?? nil
+        }
+        backendEndpoint = firstNonEmpty(envEndpoint, cfg.apiEndpoint, savedEndpoint)
 
-        if (backendKey ?? "").isEmpty {
-            console.log("ℹ️ No API key configured. Set FREEDOM_API_KEY in the Xcode scheme or via UserDefaults (apiKey)", type: .warning)
+        if let envEndpoint, !envEndpoint.isEmpty { defaults.set(envEndpoint, forKey: "apiEndpoint") }
+        if !cfg.apiEndpoint.isEmpty { defaults.set(cfg.apiEndpoint, forKey: "apiEndpoint") }
+        // The shared generate-token key is gone with the flow it served.
+        defaults.removeObject(forKey: "apiKey")
+
+        if !credentials.isComplete {
+            console.log("ℹ️ Enter your hermes login and password under Account to launch", type: .warning)
         }
         console.log("✅ Freedom bridge configured", type: .success)
     }
@@ -479,22 +480,26 @@ struct MainSimulatorView: View {
             console.log("❌ Invalid URL: \(baseURLString)", type: .error)
             return
         }
+        guard credentials.isComplete else {
+            console.log("❌ Enter your hermes login and password under Account", type: .error)
+            return
+        }
+        PasswordStore.save(password)
         warnIfInsecure(url)
         console.log("🌐 Presenting fullscreen: \(url.absoluteString)", type: .info)
         console.log("🎨 Theme: \(themeCode) · 🌍 Language: \(languageCode)", type: .info)
-        onLaunch(LaunchConfig(url: url, endpoint: backendEndpoint, apiKey: backendKey))
+        console.log("👤 Account: \(credentials.login)", type: .info)
+        onLaunch(LaunchConfig(url: url, endpoint: backendEndpoint, credentials: credentials))
     }
 
     private func clearAuthCache() {
         console.log("🧹 Clearing auth cache…", type: .info)
-        // 1. Cached Telegram token / identity in UserDefaults.
-        TelegramAuthService.clearCache()
-        // 2. WebView data (cookies / localStorage) that may hold a web-side session.
+        // WebView data (cookies / localStorage) that may hold a web-side session.
         WKWebsiteDataStore.default().removeData(
             ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
             modifiedSince: .distantPast
         ) {
-            self.console.log("✅ Auth cache cleared (Telegram token + WebView data)", type: .success)
+            self.console.log("✅ Auth cache cleared (WebView data)", type: .success)
         }
     }
 
@@ -583,7 +588,7 @@ final class MainSimulatorHostingController: UIViewController {
         let vc = FullscreenWebViewController(
             initialURL: config.url,
             apiEndpoint: config.endpoint,
-            apiKey: config.apiKey
+            credentials: config.credentials
         )
         vc.modalPresentationStyle = .fullScreen
         vc.modalTransitionStyle = .coverVertical

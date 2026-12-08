@@ -6,7 +6,7 @@ import CoreLocation
 class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, FreedomBridgeDelegate, CLLocationManagerDelegate {
     private let initialURL: URL
     private let apiEndpoint: String?
-    private let apiKey: String?
+    private let credentials: LoginCredentials
 
     private var webView: WKWebView!
     private let freedomBridge = FreedomBridge()
@@ -21,10 +21,10 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
 
     init(initialURL: URL,
          apiEndpoint: String?,
-         apiKey: String?) {
+         credentials: LoginCredentials) {
         self.initialURL = initialURL
         self.apiEndpoint = apiEndpoint
-        self.apiKey = apiKey
+        self.credentials = credentials
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .fullScreen
         modalTransitionStyle = .coverVertical
@@ -329,7 +329,7 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
         freedomBridge.delegate = self
         freedomBridge.updateConfig(
             apiEndpoint: apiEndpoint,
-            apiKey: apiKey
+            credentials: credentials
         )
 
         // Message handlers
@@ -565,6 +565,13 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
                         }
                     }
                 }
+            } else if action == "searchContacts" {
+                let text = (data["text"] as? String) ?? ""
+                // Completes on main with a JSON array literal, passed to JS as-is (not as a string).
+                freedomBridge.nativeSearchContacts(text: text) { json in
+                    let script = "(function(){ if(window.FreedomWebApp && typeof window.FreedomWebApp.onContactsResult==='function'){ window.FreedomWebApp.onContactsResult(\(json)); } })();"
+                    self.webView.evaluateJavaScript(script, completionHandler: nil)
+                }
             }
         }
     }
@@ -590,7 +597,7 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
                 // No fixed auto-hide: the splash stays up until the web app calls
                 // closeSplashScreen (success) or the native auth flow fails/times out
                 // (handled in the fetchToken message handler below). This prevents the
-                // splash from disappearing while a Telegram authorization is still in progress.
+                // splash from disappearing while authorization is still in progress.
             } else {
                 self.logToConsole("⚠️ FreedomApp.authorize not detected - ensuring attachment and reinjecting", type: .warning)
                 // Try a quick re-injection of the script for robustness

@@ -1,0 +1,16 @@
+[{
+  "req": {
+    "url": "/card/v2/card/limit-options?currency=KZT",
+    "headers": {},
+    "body": {}
+  },
+  "res": "404 Not Found"
+},{
+  "iteration": 2,
+  "req": {
+    "url": "/card/v2/card/limit-options?currency=KZT",
+    "headers": {},
+    "body": {}
+  },
+  "res": {"result":[{"value":0,"isEnabled":true,"currency":"KZT"},{"value":100000,"isEnabled":true,"currency":"KZT"},{"value":250000,"isEnabled":true,"currency":"KZT"},{"value":500000,"isEnabled":true,"currency":"KZT"},{"value":1000000,"isEnabled":true,"currency":"KZT"},{"value":2147483647,"isEnabled":true,"currency":"KZT"}]}
+}]

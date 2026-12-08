@@ -1,0 +1,5 @@
+{
+  "req": {
+  },
+  "res": [{"type":"GL","brokerType":"GLOBAL","icon":"https://betamy.bankffin.kz/static/icons/broker/global.png","id":"9173554","trader_systems_id":"7W0669","reception":50,"date_open_real":"2025-07-31","net_assets":"0","net_assets_usd":"0","tariff_currency":"USD"}]
+}

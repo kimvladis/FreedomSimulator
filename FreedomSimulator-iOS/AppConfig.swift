@@ -10,33 +10,18 @@ struct AppConfig {
         return Bundle.main.infoDictionary?[key] as? String
     }
     
-    /// API Endpoint from .xcconfig
+    /// The only web target: the Freedom mini-app. Prod apollo is VPN-only since OPS-66
+    /// (miniapp.freedomgpt.kz is closed).
+    static let miniAppURL = "https://apollo.int.freedomgpt.kz/"
+
+    /// Token endpoint used when the xcconfig doesn't set FREEDOM_API_ENDPOINT: hermes's
+    /// named-account login (FAIA-1865); generate-token has no route outside the cluster.
+    static let defaultTokenEndpoint = "https://hermes.int.freedomgpt.kz/api/auth/login"
+
+    /// API Endpoint from .xcconfig (falls back to `defaultTokenEndpoint`)
     var apiEndpoint: String {
-        return infoPlistValue(for: "FreedomAPIEndpoint") ?? ""
-    }
-    
-    /// API Key from .xcconfig
-    var apiKey: String {
-        return infoPlistValue(for: "FreedomAPIKey") ?? ""
-    }
-
-    /// Telegram bot username from .xcconfig (without leading @)
-    var telegramBotUsername: String {
-        return infoPlistValue(for: "TelegramBotUsername") ?? ""
-    }
-
-    /// Telegram auth enabled flag (.xcconfig, overridable via `telegramAuthEnabled` UserDefaults key)
-    var telegramAuthEnabled: Bool {
-        if let override = UserDefaults.standard.object(forKey: "telegramAuthEnabled") as? Bool {
-            return override
-        }
-        return (infoPlistValue(for: "TelegramAuthEnabled") ?? "false").lowercased() == "true"
-    }
-
-    /// Whether the Telegram auth flow actually engages: enabled AND a bot username is configured.
-    /// Matches the routing guard in FreedomBridge.nativeFetchToken.
-    var telegramAuthActive: Bool {
-        return telegramAuthEnabled && !telegramBotUsername.isEmpty
+        let value = infoPlistValue(for: "FreedomAPIEndpoint") ?? ""
+        return value.isEmpty ? AppConfig.defaultTokenEndpoint : value
     }
     
     /// App Display Name from .xcconfig
@@ -74,6 +59,5 @@ struct AppConfig {
         print("   Display Name: \(appDisplayName)")
         print("   Bundle ID: \(bundleIdentifier)")
         print("   API Endpoint: \(apiEndpoint)")
-        print("   API Key: \(apiKey.prefix(10))***")
     }
 }

@@ -1,0 +1,17 @@
+{
+  "req": {
+    "headers": {},
+    "body": {
+      "cardIdn": "000100000000000000000005987126",
+      "phoneNumber": "77071015576",
+      "paymentAmount": 100.0,
+      "paymentCurrency": "KZT"
+    }
+  },
+  "res": {
+    "processInstanceId": "payment-5DpW7SpW0wtPbnmIgMEKTg",
+    "existsInFavorites": false,
+    "historyId": 59012,
+    "startedAt": "2026-06-17T11:49:21.561158334"
+  }
+}

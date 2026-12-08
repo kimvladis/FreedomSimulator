@@ -1,0 +1,18 @@
+{
+  "req": {
+    "body": {
+      "sourceCardId": "3477995664",
+      "sourceAccountNumber": "KZ53551A600005418123",
+      "sourceAccountType": "CURRENT",
+      "beneficiaryCardId": "976500010",
+      "beneficiaryAccountNumber": "KZ39551B529756536KZT",
+      "beneficiaryAccountType": "CURRENT",
+      "transferAmount": "10000",
+      "idn": "000100000000000000000005987126",
+      "useEtn": false,
+      "isFromFavorite": false,
+      "customMessage": "Перевод между своими счетами"
+    }
+  },
+  "res": {"feeAmount":0.0,"showLiveness":false}
+}

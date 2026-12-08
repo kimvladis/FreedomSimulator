@@ -1,0 +1,34 @@
+{
+  "req": {
+    "headers": {},
+    "body": {"cardIdn": "000100000000000000000001065261"}
+  },
+  "res": {
+    "holderName": "Сарманов Али Ахметович",
+    "customerIin": "911114300131",
+    "bankName": "АО \"Фридом Банк Казахстан\"",
+    "bankBic": "KSNVKZKA",
+    "accounts": [
+      {
+        "currency": "KZT",
+        "iban": "KZ39551B529756536KZT"
+      },
+      {
+        "currency": "USD",
+        "iban": "KZ41551B529620686USD"
+      },
+      {
+        "currency": "RUB",
+        "iban": "KZ61551B529618112RUB"
+      },
+      {
+        "currency": "CNY",
+        "iban": "KZ11551B529512837CNY"
+      },
+      {
+        "currency": "TRY",
+        "iban": "KZ13551B529510189TRY"
+      }
+    ]
+  }
+}

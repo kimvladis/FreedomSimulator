@@ -1,0 +1,129 @@
+{
+  "req": {
+    "headers": {},
+    "body": {}
+  },
+  "res": [
+    {
+      "id": 3477995664,
+      "depId": 1148,
+      "cardNumber": "4003********6200",
+      "idn": "000100000000000000000005987126",
+      "balance": 128433.27,
+      "icon": "https://betamy.bankffin.kz/static/images/cards/design/DepositCardVisaInfinite.png",
+      "productName": "Deposit Card",
+      "accounts": [
+        {
+          "id": 899722922,
+          "depId": 3,
+          "iban": "KZ53551A600005418123",
+          "balance": 128433.27,
+          "currency": "KZT"
+        },
+        {
+          "id": 899723126,
+          "depId": 3,
+          "iban": "KZ85551A600005418129",
+          "balance": 0,
+          "currency": "USD"
+        }
+      ]
+    },
+    {
+      "id": 976500010,
+      "depId": 3,
+      "cardNumber": "4002********4112",
+      "idn": "000100000000000000000001065261",
+      "balance": 0.00,
+      "icon": "https://betamy.bankffin.kz/static/images/cards/design/F4.png",
+      "productName": "Super Card",
+      "accounts": [
+        {
+          "id": 46314361,
+          "depId": 3,
+          "iban": "KZ39551B529756536KZT",
+          "balance": 0,
+          "currency": "KZT"
+        },
+        {
+          "id": 46314395,
+          "depId": 3,
+          "iban": "KZ41551B529620686USD",
+          "balance": 0,
+          "currency": "USD"
+        },
+        {
+          "id": 46314465,
+          "depId": 3,
+          "iban": "KZ61551B529618112RUB",
+          "balance": 0,
+          "currency": "RUB"
+        },
+        {
+          "id": 46314500,
+          "depId": 3,
+          "iban": "KZ11551B529512837CNY",
+          "balance": 0,
+          "currency": "CNY"
+        },
+        {
+          "id": 46314533,
+          "depId": 3,
+          "iban": "KZ13551B529510189TRY",
+          "balance": 0,
+          "currency": "TRY"
+        }
+      ]
+    },
+    {
+      "id": 3478436616,
+      "depId": 1148,
+      "cardNumber": "5396********5033",
+      "idn": "000100000000000000000005987963",
+      "balance": 0.00,
+      "icon": "https://betamy.bankffin.kz/static/images/cards/design/C5.png",
+      "productName": "Super Card",
+      "accounts": [
+        {
+          "id": 899848923,
+          "depId": 3,
+          "iban": "KZ69551A600005420842",
+          "balance": 0,
+          "currency": "KZT"
+        },
+        {
+          "id": 899849143,
+          "depId": 3,
+          "iban": "KZ79551A600005420856",
+          "balance": 0,
+          "currency": "USD"
+        }
+      ]
+    },
+    {
+      "id": 3704883205,
+      "depId": 3,
+      "cardNumber": "5269********1021",
+      "idn": "000100000000000000000006502624",
+      "balance": 0.00,
+      "icon": "https://betamy.bankffin.kz/static/images/cards/design/O5.png",
+      "productName": "Super Card",
+      "accounts": [
+        {
+          "id": 963115866,
+          "depId": 3,
+          "iban": "KZ23551A600006979975",
+          "balance": 0,
+          "currency": "KZT"
+        },
+        {
+          "id": 963116213,
+          "depId": 3,
+          "iban": "KZ43551A600006980003",
+          "balance": 0,
+          "currency": "USD"
+        }
+      ]
+    }
+  ]
+}

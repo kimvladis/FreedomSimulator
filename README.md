@@ -11,7 +11,7 @@ This simulator solves the problem of testing Freedom WebView integrations withou
 - ✅ Simulates network delays and failure scenarios
 - ✅ Real-time console logging with native bridge
 - ✅ Developer-friendly UI controls for testing different scenarios
-- ✅ Fetches auth token from a backend endpoint using `x-api-key` header (configurable)
+- ✅ Signs a hermes account in by login and password (`POST /api/auth/login`, FAIA-1865) and hands the token to `authorize()`
 - ✅ Optional native-side token fetch fallback (bypasses CORS) via message handler
 
 ## Key Features
@@ -39,22 +39,12 @@ window.FreedomWebApp.onAuthDismissed()
 - **Simple**: `freedom_sim_[timestamp]_[random]`
 - **UUID**: Standard UUID v4 format
 
-### Backend Token Fetch
-By default, the simulator can fetch the auth token from your backend server instead of locally generating it. The injected mock calls `fetch(<API_ENDPOINT>, { headers: { 'x-api-key': '<API_KEY>' } })` and then:
+### Sign-in: hermes login and password
+`window.FreedomApp.authorize()` asks the native side for a token: it POSTs `{ login, password }` of the account entered on the main screen (Account) to hermes's `POST /api/auth/login` with `URLSession` (no CORS) and resolves the Promise with the token, calling `window.FreedomWebApp.onAuthSuccess(token)`; on failure it rejects, calls `onAuthError()` and logs hermes's own message (wrong login or password, too many attempts).
 
-- Parses a raw token string response, or
-- Extracts `token`, `access_token`, `data.token`, or `result.token` from JSON responses
+hermes puts the account's own IIN, phone and name in the token: the simulator never sends an identity, and there is no shared API key any more (generate-token has no route outside the cluster since FAIA-1864). Accounts are hermes's `LOGIN_ACCOUNTS` (Vault); ask a platform administrator for one. The login is kept in UserDefaults, the password in the Keychain (this device only); neither reaches the page or the console.
 
-On success, it will call `window.FreedomWebApp.onAuthSuccess(token)` automatically. On failure (HTTP error, CORS error, missing API key), it will call `window.FreedomWebApp.onAuthError()` and surface the error in the native console.
-
-### Native-side Token Fetch (CORS bypass)
-When CORS prevents browser-side `fetch()` in the WebView, enable a native fallback that uses `URLSession` in the app and returns the token to the page. Set:
-
-```
-FREEDOM_USE_NATIVE_FETCH=1
-```
-
-With this flag ON, `window.FreedomApp.authorize()` will request token fetching from native via the `freedomNative` message channel and receive a Promise that resolves with the token. The native fetch uses the same `x-api-key` header, and the same endpoint.
+Defaults: the mini-app is prod apollo, `https://apollo.int.freedomgpt.kz/`, and the login endpoint `https://hermes.int.freedomgpt.kz/api/auth/login`; both are on the VPN. Point `FREEDOM_API_ENDPOINT` (xcconfig or scheme env) at another hermes's `/api/auth/login` for test or stage.
 
 ## Requirements
 
@@ -75,24 +65,8 @@ xcodebuild -project FreedomSimulator.xcodeproj -scheme FreedomSimulator -configu
 open build/Debug/FreedomSimulator.app
 ```
 
-### Configure Backend Endpoint and API Key
-The simulator reads the following environment variables at startup to configure backend token fetching:
-
-```
-FREEDOM_API_ENDPOINT=https://your.backend.example.com/api/auth/generate-token
-FREEDOM_API_KEY=your_api_key_here
-FREEDOM_USE_NATIVE_FETCH=0   # set to 1/true to bypass CORS using native fetch
-```
-
-You can set these in the Xcode Scheme (Edit Scheme → Run → Arguments → Environment Variables) or when launching from the command line, e.g.:
-
-```bash
-FREEDOM_API_ENDPOINT=https://your.backend.example.com/api/auth/generate-token \
-FREEDOM_API_KEY=your_api_key_here \
-open build/Debug/FreedomSimulator.app
-```
-
-If no API key is provided, `authorize()` will throw an error and trigger `onAuthError`.
+### Configure the login endpoint
+`FREEDOM_API_ENDPOINT` (in `Development.xcconfig` / `Production.xcconfig`, or the Xcode scheme's environment) is hermes's login, e.g. `https://hermes-test.int.freedomgpt.kz/api/auth/login`; unset uses prod's `https://hermes.int.freedomgpt.kz/api/auth/login`. The account itself is entered on the main screen; Launch stays disabled until login and password are filled in.
 
 ## Usage
 
@@ -114,7 +88,7 @@ If no API key is provided, `authorize()` will throw an error and trigger `onAuth
    - Use the "❌ Test Failure" button to trigger error callbacks
 
 5. **Backend token mode**
-   - When `FREEDOM_API_ENDPOINT` and `FREEDOM_API_KEY` are set, `authorize()` fetches a token from your backend using `x-api-key` and returns/dispatches it.
+   - `authorize()` signs the main screen's account in at hermes (`FREEDOM_API_ENDPOINT`) and returns/dispatches the token.
    - Adjust delay and failure rate to simulate network conditions and errors.
    - If your backend blocks CORS for the page origin, set `FREEDOM_USE_NATIVE_FETCH=1` to let the app fetch the token natively and return it to JS (bypassing CORS entirely).
 
@@ -223,7 +197,7 @@ window.addEventListener('freedomnative#authsuccess', (event) => {
 - Check the console for error messages
 - Verify token format configuration
 - Try reducing failure rate to 0% for testing
-- If using backend token fetch, ensure the endpoint is reachable and that `FREEDOM_API_KEY` is set
+- Sign-in failing: check the VPN (hermes.int and apollo.int are internal), the account's login and password, and that `FREEDOM_API_ENDPOINT` points at `/api/auth/login`
 - CORS: If your backend does not include the proper CORS headers for the web origin you are testing, browser `fetch()` may fail. As a workaround, enable native-side fetch (bypassing CORS) by setting `FREEDOM_USE_NATIVE_FETCH=1`.
 
 ### Debug Mode

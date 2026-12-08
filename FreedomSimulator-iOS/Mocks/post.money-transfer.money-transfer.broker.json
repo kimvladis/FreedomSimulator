@@ -1,0 +1,42 @@
+[{
+  "req": {
+    "body": {
+    "sourceCardId": 3477995664,
+    "sourceAccountNumber": "KZ85551A600005418129",
+    "sourceAccountType": "CURRENT",
+    "brokerAccountNumber": "9173554",
+    "brokerAccountType": "GL",
+    "transferAmount": 100,
+    "transferCurrency": "USD",
+    "useEtn": false,
+    "useCashback": false,
+    "autoPayment": false,
+    "isFromFavorite": false,
+    "customMessage": "Пополнение брокерского счёта"
+  }
+  },
+  "res": {
+    "error": 400,
+    "comment": "непонятно что именно не так отправляем"
+  }
+}, {
+  "iteration": 2,
+  "res": "тоже самое, 400, возможно неправильно что-то отправляем, нужно разъеснение со стороны backend банка"
+},
+{
+  "iteration": 3,
+  "req": {
+    "brokerAccountNumber": "7S3241",
+    "brokerAccountType": "GL",
+    "customMessage": "",
+    "idn": "000100000000000000000008605466",
+    "isFromFavorite": false,
+    "sourceAccountNumber": "KZ39551A600016731485",
+    "sourceCardId": 5291689998,
+    "transferAmount": "100",
+    "transferCurrency": "KZT",
+    "useEtn": false
+  },
+  "res": {"processInstanceId":"moneytransfer-2L5J8Rv6462aJrRYADQ882","moneyTransferId":63977,"existsInFavorites":false,"favoriteName":"","icon":"https://betamy.bankffin.kz/static/icons/transfers/BROKER.png","3ds":false}
+}
+]

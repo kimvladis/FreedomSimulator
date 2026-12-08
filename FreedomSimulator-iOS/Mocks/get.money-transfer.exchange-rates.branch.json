@@ -1,0 +1,78 @@
+{
+  "req": {
+    "url": "/money-transfer/exchange-rates/branch",
+    "headers": {},
+    "body": {}
+  },
+  "res": {
+    "exchangeRates": [
+      {
+        "from": "USD",
+        "to": "KZT",
+        "rate": 509.5,
+        "originalRate": 509.5,
+        "fromIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_usd.png",
+        "toIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt.png",
+        "commonIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_usd_kzt.png",
+        "darkIcon": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_usd_kzt_dark.png",
+        "lightIcon": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_usd_kzt.png"
+      },
+      {
+        "from": "KZT",
+        "to": "USD",
+        "rate": 516.5,
+        "originalRate": 0.0019361084220716360116166505324298160697,
+        "fromIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt.png",
+        "toIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_usd.png",
+        "commonIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt_usd.png",
+        "darkIcon": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt_usd_dark.png",
+        "lightIcon": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt_usd.png"
+      },
+      {
+        "from": "RUB",
+        "to": "KZT",
+        "rate": 6.25,
+        "originalRate": 6.25,
+        "fromIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_rub.png",
+        "toIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt.png",
+        "commonIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_rub_kzt.png",
+        "darkIcon": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_rub_kzt_dark.png",
+        "lightIcon": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_rub_kzt.png"
+      },
+      {
+        "from": "KZT",
+        "to": "RUB",
+        "rate": 6.75,
+        "originalRate": 0.1481481481481481481481481481481481481481,
+        "fromIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt.png",
+        "toIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_rub.png",
+        "commonIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt_rub.png",
+        "darkIcon": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt_rub_dark.png",
+        "lightIcon": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt_rub.png"
+      },
+      {
+        "from": "EUR",
+        "to": "KZT",
+        "rate": 590.5,
+        "originalRate": 590.5,
+        "fromIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_eur.png",
+        "toIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt.png",
+        "commonIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_eur_kzt.png",
+        "darkIcon": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_eur_kzt_dark.png",
+        "lightIcon": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_eur_kzt.png"
+      },
+      {
+        "from": "KZT",
+        "to": "EUR",
+        "rate": 597.5,
+        "originalRate": 0.001673640167364016736401673640167364016736,
+        "fromIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt.png",
+        "toIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_eur.png",
+        "commonIconUrl": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt_eur.png",
+        "darkIcon": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt_eur_dark.png",
+        "lightIcon": "https://betamy.bankffin.kz/static/icons/transfers/exchange/currency_kzt_eur.png"
+      }
+    ],
+    "startDate": "2026-06-16T09:50:00"
+  }
+}

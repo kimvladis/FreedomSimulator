@@ -1,0 +1,8 @@
+[{
+  "req": { "comment": "Мы не знаем что отправлять, связанный метод выдает 500"}
+},
+{
+  "iteration": 3,
+  "req": {"url": "/card/card/000100000000000000000008605466/limit/35/value?limitCode=LMTTZ06&limitValue=250000"},
+  "res": "204 No Content"
+}]

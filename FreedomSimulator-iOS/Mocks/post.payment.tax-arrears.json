@@ -1,0 +1,177 @@
+[
+  {
+    "req": {
+      "headers": {},
+      "body": {
+        "taxType": "TAX_DEBTS",
+        "iin": "890117301216"
+      }
+    },
+    "res": {
+      "responseCode": 0,
+      "iinBin": "***",
+      "rnn": "***",
+      "nameRu": "***",
+      "totalArrear": 27015.34,
+      "totalTaxArrear": 27015.34,
+      "pensionContributionArrear": 0,
+      "socialContributionArrear": 0,
+      "socialHealthInsuranceArrear": 0,
+      "taxOrgInfo": [
+        {
+          "charCode": "600901",
+          "nameRu": "УГД по Медеускому району",
+          "nameKz": "Медеу аудандық МКБ",
+          "totalArrear": 0,
+          "totalTaxArrear": 0,
+          "pensionContributionArrear": 0,
+          "socialContributionArrear": 0,
+          "socialHealthInsuranceArrear": 0,
+          "taxPayerInfo": [
+            {
+              "iinBin": "***",
+              "rnn": "***",
+              "nameRu": "***",
+              "bccArrearsInfo": [
+                {
+                  "bcc": "104302",
+                  "bccNameRu": "Земельный налог",
+                  "bccNameKz": "Жер салығы",
+                  "taxArrear": 0,
+                  "poenaArrear": 0,
+                  "percentArrear": 0,
+                  "fineArrear": 0,
+                  "totalArrear": 0
+                },
+                {
+                  "bcc": "101202",
+                  "bccNameRu": "Индивидуальный подоходный налог с доходов, не облагаемых у источника выплаты",
+                  "bccNameKz": "Төлем көзінен салық салынбайтын табыстардан ұсталатын жеке табыс салығы",
+                  "taxArrear": 0,
+                  "poenaArrear": 0,
+                  "percentArrear": 0,
+                  "fineArrear": 0,
+                  "totalArrear": 0
+                },
+                {
+                  "bcc": "104102",
+                  "bccNameRu": "Hалог на имущество физических лиц",
+                  "bccNameKz": "Жеке тұлғалардың мүлкiне салынатын салық",
+                  "taxArrear": 0,
+                  "poenaArrear": 0,
+                  "percentArrear": 0,
+                  "fineArrear": 0,
+                  "totalArrear": 0
+                }
+              ],
+              "taxArrear": 0,
+              "poenaArrear": 0,
+              "percentArrear": 0,
+              "fineArrear": 0,
+              "totalArrear": 0
+            }
+          ]
+        },
+        {
+          "charCode": "600401",
+          "nameRu": "УГД по Бостандыкскому району",
+          "nameKz": "Бостандық аудандық МКБ",
+          "totalArrear": 27015.34,
+          "totalTaxArrear": 27015.34,
+          "pensionContributionArrear": 0,
+          "socialContributionArrear": 0,
+          "socialHealthInsuranceArrear": 0,
+          "taxPayerInfo": [
+            {
+              "iinBin": "***",
+              "rnn": "***",
+              "nameRu": "***",
+              "bccArrearsInfo": [
+                {
+                  "bcc": "104102",
+                  "bccNameRu": "Hалог на имущество физических лиц",
+                  "bccNameKz": "Жеке тұлғалардың мүлкiне салынатын салық",
+                  "taxArrear": 0,
+                  "poenaArrear": 108.74,
+                  "percentArrear": 0,
+                  "fineArrear": 0,
+                  "totalArrear": 108.74
+                },
+                {
+                  "bcc": "104402",
+                  "bccNameRu": "Hалог на транспортные средства с физических лиц",
+                  "bccNameKz": "Жеке тұлғалардың көлiк құралдарына салынатын салық",
+                  "taxArrear": 25351.00,
+                  "poenaArrear": 1555.60,
+                  "percentArrear": 0,
+                  "fineArrear": 0,
+                  "totalArrear": 26906.60
+                }
+              ],
+              "taxArrear": 25351.00,
+              "poenaArrear": 1664.34,
+              "percentArrear": 0,
+              "fineArrear": 0,
+              "totalArrear": 27015.34
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "req": {
+      "headers": {},
+      "body": {
+        "taxType": "TAX_DEBTS",
+        "iin": "910827351299"
+      }
+    },
+    "res": {
+      "responseCode": 0,
+      "iinBin": "910827351299",
+      "nameRu": "КИМ",
+      "totalArrear": 0,
+      "totalTaxArrear": 0,
+      "pensionContributionArrear": 0,
+      "socialContributionArrear": 0,
+      "socialHealthInsuranceArrear": 0,
+      "taxOrgInfo": [
+        {
+          "charCode": "302001",
+          "nameRu": "УГД по району им.Казыбек би г.Караганды",
+          "nameKz": "Қарағанды қаласы Қазыбек би аудандық МКБ",
+          "totalArrear": 0,
+          "totalTaxArrear": 0,
+          "pensionContributionArrear": 0,
+          "socialContributionArrear": 0,
+          "socialHealthInsuranceArrear": 0,
+          "taxPayerInfo": [
+            {
+              "iinBin": "910827351299",
+              "rnn": "302020589425",
+              "nameRu": "КИМ",
+              "bccArrearsInfo": [
+                {
+                  "bcc": "106104",
+                  "bccNameRu": "Таможенные пошлины, налоги на ввозимые физическими лицами товары для личного пользования с применением единых ставок таможенных пошлин, налогов",
+                  "bccNameKz": "Кеден бажының бірыңғай ставкасын қолданумен жеке тұлғалардан өндіріп алынатын жеке пайдалануына әкелінетін тауарларға салынатын кеден баждары, салықтары",
+                  "taxArrear": 0,
+                  "poenaArrear": 0,
+                  "percentArrear": 0,
+                  "fineArrear": 0,
+                  "totalArrear": 0
+                }
+              ],
+              "taxArrear": 0,
+              "poenaArrear": 0,
+              "percentArrear": 0,
+              "fineArrear": 0,
+              "totalArrear": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

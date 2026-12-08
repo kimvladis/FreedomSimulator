@@ -1,0 +1,17 @@
+[{
+  "req": {
+    "url": "/card/settings/block?cardIdn=000100000000000000000005987126&reason=CARD_DO_NOT_HONOR",
+    "headers": {},
+    "body": {}
+  },
+  "res": "404 Not Found"
+},{
+  "iteration": 2,
+  "req": {
+    "url": "/card/settings/block?cardIdn=000100000000000000000005987126&reason=CARD_DO_NOT_HONOR",
+    "headers": {},
+    "body": {}
+  },
+  "res": "201 OK",
+  "comment": "если карта заблокирована, то потом метод unlock на ней не работает в течении какого-то времени"
+}]

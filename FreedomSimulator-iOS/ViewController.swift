@@ -5,7 +5,7 @@ import CoreLocation
 
 class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, FreedomBridgeDelegate, CLLocationManagerDelegate {
     // UI
-    private let urlSegmentedControl = UISegmentedControl(items: ["localhost:3000", "chocodev.kz"])
+    private let urlSegmentedControl = UISegmentedControl(items: ["localhost:3000", "freedomgpt.kz"])
     private let customUrlTextField = UITextField()
     private let themeSegmentedControl = UISegmentedControl(items: ["Light", "Dark"])
     private let languageSegmentedControl = UISegmentedControl(items: ["🇰🇿 KK", "🇷🇺 RU", "🇬🇧 EN"])
@@ -30,7 +30,6 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
     private let locationManager = CLLocationManager()
     // Effective backend settings for passing into fullscreen controller
     private var effectiveEndpoint: String?
-    private var effectiveApiKey: String?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -279,7 +278,7 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         loadButton.addTarget(self, action: #selector(loadButtonTapped), for: .touchUpInside)
         topStack.addArrangedSubview(loadButton)
 
-        // Debug helper: wipe the cached Telegram token + WebView data to re-test auth from scratch.
+        // Debug helper: wipe WebView data to re-test auth from scratch.
         var clearConfig = UIButton.Configuration.bordered()
         clearConfig.title = "🧹 Clear auth cache"
         clearConfig.baseForegroundColor = .systemRed
@@ -288,7 +287,7 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         clearCacheButton.addTarget(self, action: #selector(clearAuthCacheTapped), for: .touchUpInside)
         topStack.addArrangedSubview(clearCacheButton)
 
-        // Auth is handled entirely by the Telegram bot — no manual fields or mock controls.
+        // Auth signs the main screen's hermes account in (/api/auth/login, FAIA-1865).
         let controlsStack = UIStackView()
         controlsStack.axis = .vertical
         controlsStack.spacing = 8
@@ -296,12 +295,12 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         controlsStack.distribution = .fill
         controlsStack.translatesAutoresizingMaskIntoConstraints = false
 
-        let telegramInfoLabel = UILabel()
-        telegramInfoLabel.text = "🔐 Auth via Telegram (@\(AppConfig.shared.telegramBotUsername)) — phone/IIN are collected in the bot"
-        telegramInfoLabel.font = .systemFont(ofSize: 13)
-        telegramInfoLabel.textColor = .systemGreen
-        telegramInfoLabel.numberOfLines = 0
-        controlsStack.addArrangedSubview(telegramInfoLabel)
+        let authInfoLabel = UILabel()
+        authInfoLabel.text = "🔐 Auth via hermes login as \(LoginCredentials.saved.login)"
+        authInfoLabel.font = .systemFont(ofSize: 13)
+        authInfoLabel.textColor = .systemGreen
+        authInfoLabel.numberOfLines = 0
+        controlsStack.addArrangedSubview(authInfoLabel)
 
         // Container stack (without console) with border only
         let container = UIStackView(arrangedSubviews: [topStack, controlsStack])
@@ -393,22 +392,17 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         // Seed configuration from env or saved defaults
         let env = ProcessInfo.processInfo.environment
         let envEndpoint = env["FREEDOM_API_ENDPOINT"]
-        let envApiKey = env["FREEDOM_API_KEY"]
         let savedEndpoint = defaults.string(forKey: "apiEndpoint")
-        let savedApiKey = defaults.string(forKey: "apiKey")
         let effectiveEndpoint = (envEndpoint?.isEmpty == false) ? envEndpoint : savedEndpoint
-        let effectiveApiKey = (envApiKey?.isEmpty == false) ? envApiKey : savedApiKey
         freedomBridge.updateConfig(
             apiEndpoint: effectiveEndpoint,
-            apiKey: effectiveApiKey
+            credentials: LoginCredentials.saved
         )
         // Persist for later use when launching fullscreen
         self.effectiveEndpoint = effectiveEndpoint
-        self.effectiveApiKey = effectiveApiKey
         if let envEndpoint, !envEndpoint.isEmpty { defaults.set(envEndpoint, forKey: "apiEndpoint") }
-        if let envApiKey, !envApiKey.isEmpty { defaults.set(envApiKey, forKey: "apiKey") }
-        if (effectiveApiKey ?? "").isEmpty {
-            logToConsole("ℹ️ No API key configured. Set FREEDOM_API_KEY in the Xcode scheme or via UserDefaults (apiKey)", type: .warning)
+        if !LoginCredentials.saved.isComplete {
+            logToConsole("ℹ️ No hermes account saved. Enter login and password on the main screen", type: .warning)
         }
 
         // Inject Freedom mock
@@ -501,7 +495,7 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         if urlSegmentedControl.selectedSegmentIndex == 0 {
             baseUrlString = customUrlTextField.text?.isEmpty == false ? customUrlTextField.text! : "http://localhost:3000"
         } else {
-            baseUrlString = "https://ai-chat.chocodev.kz"
+            baseUrlString = AppConfig.miniAppURL
         }
         
         // Add theme and language as query parameters
@@ -524,7 +518,7 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         let vc = FullscreenWebViewController(
             initialURL: url,
             apiEndpoint: self.effectiveEndpoint,
-            apiKey: self.effectiveApiKey
+            credentials: LoginCredentials.saved
         )
         vc.modalPresentationStyle = .fullScreen
         vc.modalTransitionStyle = .coverVertical
@@ -542,12 +536,10 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
 
     @objc private func clearAuthCacheTapped() {
         logToConsole("🧹 Clearing auth cache…", type: .info)
-        // 1. Cached Telegram token / identity in UserDefaults.
-        TelegramAuthService.clearCache()
-        // 2. WebView data (cookies / localStorage) that may hold a web-side session.
+        // WebView data (cookies / localStorage) that may hold a web-side session.
         let store = WKWebsiteDataStore.default()
         store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) { [weak self] in
-            self?.logToConsole("✅ Auth cache cleared (Telegram token + WebView data)", type: .success)
+            self?.logToConsole("✅ Auth cache cleared (WebView data)", type: .success)
         }
     }
 
@@ -623,9 +615,6 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         let config = AppConfig.shared
         if !config.apiEndpoint.isEmpty {
             defaults.set(config.apiEndpoint, forKey: "apiEndpoint")
-        }
-        if !config.apiKey.isEmpty {
-            defaults.set(config.apiKey, forKey: "apiKey")
         }
     }
 
@@ -866,6 +855,16 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
                                 else { self.logToConsole("❌ dynamicApi failed: \(error.localizedDescription)", type: .error) }
                             }
                         }
+                    }
+                }
+            } else if action == "searchContacts" {
+                let text = (data["text"] as? String) ?? ""
+                // Completes on main with a JSON array literal, passed to JS as-is (not as a string).
+                freedomBridge.nativeSearchContacts(text: text) { json in
+                    let script = "(function(){ if(window.FreedomWebApp && typeof window.FreedomWebApp.onContactsResult==='function'){ window.FreedomWebApp.onContactsResult(\(json)); } })();"
+                    self.webView.evaluateJavaScript(script) { _, err in
+                        if let err = err { self.logToConsole("⚠️ onContactsResult eval failed: \(err.localizedDescription)", type: .warning) }
+                        else { self.logToConsole("✅ searchContacts result delivered", type: .success) }
                     }
                 }
             } else {

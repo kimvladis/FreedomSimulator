@@ -1,0 +1,8 @@
+[{
+  "req": {},
+  "res": "404 Not Found"
+}, {
+  "iteration": 2,
+  "res": "404 Not Found",
+  "comment": "405 есть POST, 404 если GET"
+}]

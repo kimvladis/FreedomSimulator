@@ -1,0 +1,15 @@
+{
+  "req": {
+    "headers": {},
+    "body": {
+      "phoneNumber": "77023637253"
+    }
+  },
+  "res": {
+    "providerId": 83407,
+    "alias": "izi",
+    "minAmount": 100,
+    "maxAmount": 50000,
+    "icon": "https://betamy.bankffin.kz/static/icons/payments/providers/40px/83407.png"
+  }
+}

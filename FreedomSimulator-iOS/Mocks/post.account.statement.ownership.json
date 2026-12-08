@@ -1,0 +1,17 @@
+{
+  "req": {
+    "headers": {},
+    "body": {
+      "lang": "RU",
+      "accounts": [
+        "KZ39551B529756536KZT",
+        "KZ41551B529620686USD",
+        "KZ61551B529618112RUB",
+        "KZ11551B529512837CNY",
+        "KZ13551B529510189TRY"
+      ]
+    }
+  },
+  "res": {"url":"https://betamy.bankffin.kz/file/file/065329b7-8a4d-4986-810a-10b6ddcb7ea4"},
+  "comment": "тоже самое что и get.account.statement.ownership"
+}

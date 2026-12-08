@@ -4,6 +4,8 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>$(APP_DISPLAY_NAME)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -18,6 +20,8 @@
 	<string>1.1</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>FreedomAPIEndpoint</key>
+	<string>$(FREEDOM_API_ENDPOINT)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
@@ -27,10 +31,31 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>This app requires camera access to let you take and attach photos in the web content.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>This app searches your contacts when the web content asks for them, e.g. to find a transfer recipient.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>This app uses your location to provide location-based features in the web content.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>This app requires microphone access to capture audio in the web view.</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default Configuration</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>
@@ -39,19 +64,5 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>FreedomAPIEndpoint</key>
-	<string>$(FREEDOM_API_ENDPOINT)</string>
-	<key>FreedomAPIKey</key>
-	<string>$(FREEDOM_API_KEY)</string>
-	<key>TelegramAuthEnabled</key>
-	<string>$(TELEGRAM_AUTH_ENABLED)</string>
-	<key>TelegramBotUsername</key>
-	<string>$(TELEGRAM_BOT_USERNAME)</string>
-	<key>TelegramStatusEndpoint</key>
-	<string>$(TELEGRAM_STATUS_ENDPOINT)</string>
-	<key>TelegramExchangeEndpoint</key>
-	<string>$(TELEGRAM_EXCHANGE_ENDPOINT)</string>
-	<key>CFBundleDisplayName</key>
-	<string>$(APP_DISPLAY_NAME)</string>
 </dict>
 </plist>

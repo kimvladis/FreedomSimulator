@@ -1,0 +1,12 @@
+{
+  "req": {
+    "headers": {},
+    "body": {
+      "phoneNumber": "+77023637253"
+    }
+  },
+  "res": {
+    "shortName": "Виталий К.",
+    "icon": "https://betamy.bankffin.kz/static/icons/banks/KSNVKZKA.png"
+  }
+}

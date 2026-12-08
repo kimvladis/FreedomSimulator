@@ -1,0 +1,11 @@
+[{
+  "req": {
+    "url": "/card/card/bank?cardNumber=1234123412341234",
+    "headers": {},
+    "body": {}
+  },
+  "res": "404 Not Found"
+}, {
+        "iteration": 2,
+        "comment": "метод выдает 405, очевидно работает только GET, убрать из отчета"
+}]

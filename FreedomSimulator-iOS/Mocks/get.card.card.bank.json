@@ -1,0 +1,17 @@
+[{
+  "req": {
+    "url": "/card/card/bank?cardNumber=4400430334732804",
+    "headers": {},
+    "body": {}
+  },
+  "res": "Error"
+},
+{
+  "iteration": 2,
+  "req": {
+    "url": "/card/card/bank?cardNumber=4400430334732804",
+    "headers": {},
+    "body": {}
+  },
+  "res": {"bankName":"Kaspi Bank","icon":"https://betamy.bankffin.kz/static/icons/banks/CASPKZKA.png","existsInFavorites":false,"freedomBank":false}
+}]

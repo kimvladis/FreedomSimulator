@@ -1,0 +1,19 @@
+{
+  "req": {
+    "headers": {},
+    "body": {
+      "cardIdn": "000100000000000000000005987126",
+      "phoneNumber": "+77071015576",
+      "transferAmount": 100.0,
+      "transferCurrency": "KZT"
+    }
+  },
+  "res": {
+    "processInstanceId": "moneytransfer-7NlxwyF0jRJqnlpl7kaGlW",
+    "moneyTransferId": 59002,
+    "existsInFavorites": false,
+    "favoriteName": "Смагул Н.",
+    "icon": "https://betamy.bankffin.kz/static/icons/transfers/DOMESTIC_INTERNAL_IBAN_PHONE.png",
+    "3ds": false
+  }
+}

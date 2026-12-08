@@ -13,9 +13,39 @@
 		9305189B2E8B59480078F37D /* SplashScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9305189A2E8B59480078F37D /* SplashScreenView.swift */; };
 		930AFEEB2E9F8692002E994E /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 930AFEEA2E9F8692002E994E /* AppConfig.swift */; };
 		93163DA22E9E814000D09835 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 93163DA12E9E814000D09835 /* Assets.xcassets */; };
+		933ACF423000DA670085AEEE /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 933ACF413000DA670085AEEE /* SceneDelegate.swift */; };
+		933ACF443000DF230085AEEE /* MockResponseStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 933ACF433000DF230085AEEE /* MockResponseStore.swift */; };
+		933ACF483000DF920085AEEE /* get.card.card.bank.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF473000DF920085AEEE /* get.card.card.bank.json */; };
+		933ACF4A3000DFE30085AEEE /* get.card.card.id.limit.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF493000DFE30085AEEE /* get.card.card.id.limit.json */; };
+		933ACF4C3000DFE40085AEEE /* get.card.v2.card.limit-options.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF4B3000DFE40085AEEE /* get.card.v2.card.limit-options.json */; };
+		933ACF4E3000DFE50085AEEE /* get.money-transfer.exchange-rates.branch.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF4D3000DFE50085AEEE /* get.money-transfer.exchange-rates.branch.json */; };
+		933ACF503000DFE60085AEEE /* get.money-transfer.exchange-rates.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF4F3000DFE60085AEEE /* get.money-transfer.exchange-rates.json */; };
+		933ACF523000DFE70085AEEE /* get.money-transfer.money-transfer.beneficiary.broker.account.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF513000DFE70085AEEE /* get.money-transfer.money-transfer.beneficiary.broker.account.json */; };
+		933ACF543000DFE80085AEEE /* post.account.accounts.statement.turnover.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF533000DFE80085AEEE /* post.account.accounts.statement.turnover.json */; };
+		933ACF563000DFE80085AEEE /* post.account.statement.balance.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF553000DFE80085AEEE /* post.account.statement.balance.json */; };
+		933ACF583000DFE90085AEEE /* post.account.statement.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF573000DFE90085AEEE /* post.account.statement.json */; };
+		933ACF5A3000DFEA0085AEEE /* post.account.statement.ownership.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF593000DFEA0085AEEE /* post.account.statement.ownership.json */; };
+		933ACF5C3000DFEB0085AEEE /* post.card.card.bank.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF5B3000DFEB0085AEEE /* post.card.card.bank.json */; };
+		933ACF5E3000DFEF0085AEEE /* post.card.details.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF5D3000DFEF0085AEEE /* post.card.details.json */; };
+		933ACF603000DFEF0085AEEE /* post.card.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF5F3000DFEF0085AEEE /* post.card.json */; };
+		933ACF623000DFF00085AEEE /* post.card.setting.block.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF613000DFF00085AEEE /* post.card.setting.block.json */; };
+		933ACF643000DFF10085AEEE /* post.card.setting.unlock.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF633000DFF10085AEEE /* post.card.setting.unlock.json */; };
+		933ACF663000DFF20085AEEE /* post.deeplink.operations.taxes.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF653000DFF20085AEEE /* post.deeplink.operations.taxes.json */; };
+		933ACF683000DFF30085AEEE /* post.money-transfer.exchange-rates.convert.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF673000DFF30085AEEE /* post.money-transfer.exchange-rates.convert.json */; };
+		933ACF6A3000DFF40085AEEE /* post.money-transfer.money-transfer.broker.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF693000DFF40085AEEE /* post.money-transfer.money-transfer.broker.json */; };
+		933ACF6C3000DFF50085AEEE /* post.money-transfer.money-transfer.domestic.internal.account.fee.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF6B3000DFF50085AEEE /* post.money-transfer.money-transfer.domestic.internal.account.fee.json */; };
+		933ACF6E3000DFF60085AEEE /* post.money-transfer.money-transfer.domestic.internal.account.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF6D3000DFF60085AEEE /* post.money-transfer.money-transfer.domestic.internal.account.json */; };
+		933ACF703000DFF70085AEEE /* post.money-transfer.phone.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF6F3000DFF70085AEEE /* post.money-transfer.phone.json */; };
+		933ACF723000DFF80085AEEE /* post.money-transfer.phone.search.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF713000DFF80085AEEE /* post.money-transfer.phone.search.json */; };
+		933ACF743000DFF90085AEEE /* post.payment.mobile.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF733000DFF90085AEEE /* post.payment.mobile.json */; };
+		933ACF763000DFFA0085AEEE /* post.payment.mobile.pay.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF753000DFFA0085AEEE /* post.payment.mobile.pay.json */; };
+		933ACF783000DFFA0085AEEE /* post.payment.tax-arrears.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF773000DFFA0085AEEE /* post.payment.tax-arrears.json */; };
+		933ACF7A3000DFFB0085AEEE /* post.payment.tax-arrears.pay.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF793000DFFB0085AEEE /* post.payment.tax-arrears.pay.json */; };
+		933ACF7C3000DFFC0085AEEE /* put.card.card.id.limit.id.value.json in Resources */ = {isa = PBXBuildFile; fileRef = 933ACF7B3000DFFC0085AEEE /* put.card.card.id.limit.id.value.json */; };
 		93D627112E9E4675002030F9 /* FreedomBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93D627102E9E4675002030F9 /* FreedomBridge.swift */; };
 		93D93D422FEAAD7D00969225 /* MainSimulatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93D93D412FEAAD7D00969225 /* MainSimulatorView.swift */; };
-		93FACE110000000000000001 /* TelegramAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93FACE100000000000000001 /* TelegramAuthService.swift */; };
+		93FACE110000000000000001 /* LoginCredentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93FACE100000000000000001 /* LoginCredentials.swift */; };
+		93FACE130000000000000001 /* ContactsSearchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93FACE120000000000000001 /* ContactsSearchService.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,9 +59,39 @@
 		930AFEEE2E9F96A8002E994E /* Production.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Production.xcconfig; sourceTree = "<group>"; };
 		930AFEF02E9F9716002E994E /* Development.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Development.xcconfig; sourceTree = "<group>"; };
 		93163DA12E9E814000D09835 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		933ACF413000DA670085AEEE /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		933ACF433000DF230085AEEE /* MockResponseStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockResponseStore.swift; sourceTree = "<group>"; };
+		933ACF473000DF920085AEEE /* get.card.card.bank.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = get.card.card.bank.json; sourceTree = "<group>"; };
+		933ACF493000DFE30085AEEE /* get.card.card.id.limit.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = get.card.card.id.limit.json; sourceTree = "<group>"; };
+		933ACF4B3000DFE40085AEEE /* get.card.v2.card.limit-options.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "get.card.v2.card.limit-options.json"; sourceTree = "<group>"; };
+		933ACF4D3000DFE50085AEEE /* get.money-transfer.exchange-rates.branch.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "get.money-transfer.exchange-rates.branch.json"; sourceTree = "<group>"; };
+		933ACF4F3000DFE60085AEEE /* get.money-transfer.exchange-rates.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "get.money-transfer.exchange-rates.json"; sourceTree = "<group>"; };
+		933ACF513000DFE70085AEEE /* get.money-transfer.money-transfer.beneficiary.broker.account.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "get.money-transfer.money-transfer.beneficiary.broker.account.json"; sourceTree = "<group>"; };
+		933ACF533000DFE80085AEEE /* post.account.accounts.statement.turnover.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = post.account.accounts.statement.turnover.json; sourceTree = "<group>"; };
+		933ACF553000DFE80085AEEE /* post.account.statement.balance.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = post.account.statement.balance.json; sourceTree = "<group>"; };
+		933ACF573000DFE90085AEEE /* post.account.statement.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = post.account.statement.json; sourceTree = "<group>"; };
+		933ACF593000DFEA0085AEEE /* post.account.statement.ownership.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = post.account.statement.ownership.json; sourceTree = "<group>"; };
+		933ACF5B3000DFEB0085AEEE /* post.card.card.bank.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = post.card.card.bank.json; sourceTree = "<group>"; };
+		933ACF5D3000DFEF0085AEEE /* post.card.details.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = post.card.details.json; sourceTree = "<group>"; };
+		933ACF5F3000DFEF0085AEEE /* post.card.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = post.card.json; sourceTree = "<group>"; };
+		933ACF613000DFF00085AEEE /* post.card.setting.block.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = post.card.setting.block.json; sourceTree = "<group>"; };
+		933ACF633000DFF10085AEEE /* post.card.setting.unlock.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = post.card.setting.unlock.json; sourceTree = "<group>"; };
+		933ACF653000DFF20085AEEE /* post.deeplink.operations.taxes.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = post.deeplink.operations.taxes.json; sourceTree = "<group>"; };
+		933ACF673000DFF30085AEEE /* post.money-transfer.exchange-rates.convert.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "post.money-transfer.exchange-rates.convert.json"; sourceTree = "<group>"; };
+		933ACF693000DFF40085AEEE /* post.money-transfer.money-transfer.broker.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "post.money-transfer.money-transfer.broker.json"; sourceTree = "<group>"; };
+		933ACF6B3000DFF50085AEEE /* post.money-transfer.money-transfer.domestic.internal.account.fee.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "post.money-transfer.money-transfer.domestic.internal.account.fee.json"; sourceTree = "<group>"; };
+		933ACF6D3000DFF60085AEEE /* post.money-transfer.money-transfer.domestic.internal.account.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "post.money-transfer.money-transfer.domestic.internal.account.json"; sourceTree = "<group>"; };
+		933ACF6F3000DFF70085AEEE /* post.money-transfer.phone.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "post.money-transfer.phone.json"; sourceTree = "<group>"; };
+		933ACF713000DFF80085AEEE /* post.money-transfer.phone.search.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "post.money-transfer.phone.search.json"; sourceTree = "<group>"; };
+		933ACF733000DFF90085AEEE /* post.payment.mobile.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = post.payment.mobile.json; sourceTree = "<group>"; };
+		933ACF753000DFFA0085AEEE /* post.payment.mobile.pay.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = post.payment.mobile.pay.json; sourceTree = "<group>"; };
+		933ACF773000DFFA0085AEEE /* post.payment.tax-arrears.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "post.payment.tax-arrears.json"; sourceTree = "<group>"; };
+		933ACF793000DFFB0085AEEE /* post.payment.tax-arrears.pay.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "post.payment.tax-arrears.pay.json"; sourceTree = "<group>"; };
+		933ACF7B3000DFFC0085AEEE /* put.card.card.id.limit.id.value.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = put.card.card.id.limit.id.value.json; sourceTree = "<group>"; };
 		93D627102E9E4675002030F9 /* FreedomBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreedomBridge.swift; sourceTree = "<group>"; };
 		93D93D412FEAAD7D00969225 /* MainSimulatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainSimulatorView.swift; sourceTree = "<group>"; };
-		93FACE100000000000000001 /* TelegramAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelegramAuthService.swift; sourceTree = "<group>"; };
+		93FACE100000000000000001 /* LoginCredentials.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginCredentials.swift; sourceTree = "<group>"; };
+		93FACE120000000000000001 /* ContactsSearchService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsSearchService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -69,15 +129,53 @@
 				930AFEEA2E9F8692002E994E /* AppConfig.swift */,
 				93163DA12E9E814000D09835 /* Assets.xcassets */,
 				93D627102E9E4675002030F9 /* FreedomBridge.swift */,
-				93FACE100000000000000001 /* TelegramAuthService.swift */,
+				93FACE100000000000000001 /* LoginCredentials.swift */,
+				93FACE120000000000000001 /* ContactsSearchService.swift */,
 				9305189A2E8B59480078F37D /* SplashScreenView.swift */,
 				2A0001010000000000000001 /* AppDelegate.swift */,
 				2A0001020000000000000001 /* ViewController.swift */,
 				2A0001030000000000000001 /* Info.plist */,
 				2A0001040000000000000001 /* FullscreenWebViewController.swift */,
 				93D93D412FEAAD7D00969225 /* MainSimulatorView.swift */,
+				933ACF413000DA670085AEEE /* SceneDelegate.swift */,
+				933ACF433000DF230085AEEE /* MockResponseStore.swift */,
+				933ACF463000DF8C0085AEEE /* Mocks */,
 			);
 			path = "FreedomSimulator-iOS";
+			sourceTree = "<group>";
+		};
+		933ACF463000DF8C0085AEEE /* Mocks */ = {
+			isa = PBXGroup;
+			children = (
+				933ACF473000DF920085AEEE /* get.card.card.bank.json */,
+				933ACF493000DFE30085AEEE /* get.card.card.id.limit.json */,
+				933ACF4B3000DFE40085AEEE /* get.card.v2.card.limit-options.json */,
+				933ACF4D3000DFE50085AEEE /* get.money-transfer.exchange-rates.branch.json */,
+				933ACF4F3000DFE60085AEEE /* get.money-transfer.exchange-rates.json */,
+				933ACF513000DFE70085AEEE /* get.money-transfer.money-transfer.beneficiary.broker.account.json */,
+				933ACF533000DFE80085AEEE /* post.account.accounts.statement.turnover.json */,
+				933ACF553000DFE80085AEEE /* post.account.statement.balance.json */,
+				933ACF573000DFE90085AEEE /* post.account.statement.json */,
+				933ACF593000DFEA0085AEEE /* post.account.statement.ownership.json */,
+				933ACF5B3000DFEB0085AEEE /* post.card.card.bank.json */,
+				933ACF5D3000DFEF0085AEEE /* post.card.details.json */,
+				933ACF5F3000DFEF0085AEEE /* post.card.json */,
+				933ACF613000DFF00085AEEE /* post.card.setting.block.json */,
+				933ACF633000DFF10085AEEE /* post.card.setting.unlock.json */,
+				933ACF653000DFF20085AEEE /* post.deeplink.operations.taxes.json */,
+				933ACF673000DFF30085AEEE /* post.money-transfer.exchange-rates.convert.json */,
+				933ACF693000DFF40085AEEE /* post.money-transfer.money-transfer.broker.json */,
+				933ACF6B3000DFF50085AEEE /* post.money-transfer.money-transfer.domestic.internal.account.fee.json */,
+				933ACF6D3000DFF60085AEEE /* post.money-transfer.money-transfer.domestic.internal.account.json */,
+				933ACF6F3000DFF70085AEEE /* post.money-transfer.phone.json */,
+				933ACF713000DFF80085AEEE /* post.money-transfer.phone.search.json */,
+				933ACF733000DFF90085AEEE /* post.payment.mobile.json */,
+				933ACF753000DFFA0085AEEE /* post.payment.mobile.pay.json */,
+				933ACF773000DFFA0085AEEE /* post.payment.tax-arrears.json */,
+				933ACF793000DFFB0085AEEE /* post.payment.tax-arrears.pay.json */,
+				933ACF7B3000DFFC0085AEEE /* put.card.card.id.limit.id.value.json */,
+			);
+			path = Mocks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -138,7 +236,34 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				933ACF743000DFF90085AEEE /* post.payment.mobile.json in Resources */,
+				933ACF7A3000DFFB0085AEEE /* post.payment.tax-arrears.pay.json in Resources */,
+				933ACF5C3000DFEB0085AEEE /* post.card.card.bank.json in Resources */,
+				933ACF763000DFFA0085AEEE /* post.payment.mobile.pay.json in Resources */,
+				933ACF783000DFFA0085AEEE /* post.payment.tax-arrears.json in Resources */,
 				93163DA22E9E814000D09835 /* Assets.xcassets in Resources */,
+				933ACF523000DFE70085AEEE /* get.money-transfer.money-transfer.beneficiary.broker.account.json in Resources */,
+				933ACF543000DFE80085AEEE /* post.account.accounts.statement.turnover.json in Resources */,
+				933ACF5E3000DFEF0085AEEE /* post.card.details.json in Resources */,
+				933ACF483000DF920085AEEE /* get.card.card.bank.json in Resources */,
+				933ACF603000DFEF0085AEEE /* post.card.json in Resources */,
+				933ACF663000DFF20085AEEE /* post.deeplink.operations.taxes.json in Resources */,
+				933ACF563000DFE80085AEEE /* post.account.statement.balance.json in Resources */,
+				933ACF583000DFE90085AEEE /* post.account.statement.json in Resources */,
+				933ACF643000DFF10085AEEE /* post.card.setting.unlock.json in Resources */,
+				933ACF4E3000DFE50085AEEE /* get.money-transfer.exchange-rates.branch.json in Resources */,
+				933ACF6E3000DFF60085AEEE /* post.money-transfer.money-transfer.domestic.internal.account.json in Resources */,
+				933ACF503000DFE60085AEEE /* get.money-transfer.exchange-rates.json in Resources */,
+				933ACF6C3000DFF50085AEEE /* post.money-transfer.money-transfer.domestic.internal.account.fee.json in Resources */,
+				933ACF7C3000DFFC0085AEEE /* put.card.card.id.limit.id.value.json in Resources */,
+				933ACF6A3000DFF40085AEEE /* post.money-transfer.money-transfer.broker.json in Resources */,
+				933ACF703000DFF70085AEEE /* post.money-transfer.phone.json in Resources */,
+				933ACF683000DFF30085AEEE /* post.money-transfer.exchange-rates.convert.json in Resources */,
+				933ACF723000DFF80085AEEE /* post.money-transfer.phone.search.json in Resources */,
+				933ACF5A3000DFEA0085AEEE /* post.account.statement.ownership.json in Resources */,
+				933ACF623000DFF00085AEEE /* post.card.setting.block.json in Resources */,
+				933ACF4A3000DFE30085AEEE /* get.card.card.id.limit.json in Resources */,
+				933ACF4C3000DFE40085AEEE /* get.card.v2.card.limit-options.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -151,12 +276,15 @@
 			files = (
 				2A0000020000000000000001 /* ViewController.swift in Sources */,
 				9305189B2E8B59480078F37D /* SplashScreenView.swift in Sources */,
+				933ACF423000DA670085AEEE /* SceneDelegate.swift in Sources */,
 				93D93D422FEAAD7D00969225 /* MainSimulatorView.swift in Sources */,
 				2A0000010000000000000001 /* AppDelegate.swift in Sources */,
 				930AFEEB2E9F8692002E994E /* AppConfig.swift in Sources */,
 				2A0000040000000000000001 /* FullscreenWebViewController.swift in Sources */,
 				93D627112E9E4675002030F9 /* FreedomBridge.swift in Sources */,
-				93FACE110000000000000001 /* TelegramAuthService.swift in Sources */,
+				933ACF443000DF230085AEEE /* MockResponseStore.swift in Sources */,
+				93FACE110000000000000001 /* LoginCredentials.swift in Sources */,
+				93FACE130000000000000001 /* ContactsSearchService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -305,7 +433,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.freedom-simulator.ios";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -335,7 +463,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.freedom-simulator.ios";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
