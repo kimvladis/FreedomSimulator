@@ -54,8 +54,8 @@ class SplashScreenView: UIView {
         
         NSLayoutConstraint.activate([
             // Container
-            containerView.centerXAnchor.constraint(equalTo: centerXAnchor),
-            containerView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            containerView.centerXAnchor.constraint(equalTo: safeAreaLayoutGuide.centerXAnchor),
+            containerView.centerYAnchor.constraint(equalTo: safeAreaLayoutGuide.centerYAnchor),
             containerView.widthAnchor.constraint(equalToConstant: 300),
             
             // Logo

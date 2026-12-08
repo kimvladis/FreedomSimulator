@@ -17,6 +17,10 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
     private var closeButton: UIButton?
     private var emergencyCloseTimer: Timer?
 
+    /// Receives every native, bridge and web log line so the main screen's console shows the
+    /// mini app's session. May be called off the main thread. Unset, lines go to stdout only.
+    var onLog: ((String, FreedomLogType) -> Void)?
+
     static let sharedProcessPool = WKProcessPool()
 
     init(initialURL: URL,
@@ -201,9 +205,15 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
         view.addSubview(closeBtn)
         self.closeButton = closeBtn
         
+        let safeArea: UILayoutGuide
+        if #available(iOS 26.0, *) {
+            safeArea = view.layoutGuide(for: .safeArea(cornerAdaptation: .horizontal))
+        } else {
+            safeArea = view.safeAreaLayoutGuide
+        }
         NSLayoutConstraint.activate([
-            closeBtn.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 10),
-            closeBtn.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 10),
+            closeBtn.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 10),
+            closeBtn.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 10),
             closeBtn.widthAnchor.constraint(equalToConstant: 44),
             closeBtn.heightAnchor.constraint(equalToConstant: 44)
         ])
@@ -490,6 +500,10 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
     // MARK: - FreedomBridgeDelegate
 
     func logToConsole(_ message: String, type: FreedomLogType) {
+        if let onLog {
+            onLog(message, type)
+            return
+        }
         let prefix: String
         switch type {
         case .info: prefix = "ℹ️"

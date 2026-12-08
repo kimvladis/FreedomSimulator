@@ -187,11 +187,12 @@ final class PermissionsPrimer: NSObject, CLLocationManagerDelegate {
 // MARK: - Main screen
 
 struct MainSimulatorView: View {
+    /// Owned by the hosting controller, which also feeds it the fullscreen WebView's logs.
+    @ObservedObject var console: ConsoleStore
+
     /// Called when the user taps Launch — the hosting controller presents the
     /// fullscreen WebView so it keeps full control over its own dismissal.
     let onLaunch: (LaunchConfig) -> Void
-
-    @StateObject private var console = ConsoleStore()
 
     // Persisted settings — same UserDefaults keys as the old UIKit screen so
     // existing state migrates seamlessly.
@@ -209,21 +210,59 @@ struct MainSimulatorView: View {
 
     private let permissions = PermissionsPrimer()
 
+    // Regular on wide screens such as the unfolded iPhone Duo; compact on a phone in portrait
+    // and on the folded Duo. All state lives on this view, so switching layouts loses nothing.
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
     var body: some View {
         navContainer {
-            Form {
-                // Action-first: pick a target and launch. Reference config lives at the bottom.
-                targetSection
-                accountSection
-                appearanceSection
-                consoleSection
-                debugSection
-                configSection
+            Group {
+                if horizontalSizeClass == .regular {
+                    wideLayout
+                } else {
+                    compactLayout
+                }
             }
             .navigationTitle("Freedom Simulator")
         }
         .preferredColorScheme(themeIndex == 1 ? .dark : .light)
         .onAppear(perform: configureIfNeeded)
+    }
+
+    // MARK: Layouts
+
+    /// One scrolling column with the Launch button pinned to the bottom.
+    private var compactLayout: some View {
+        Form {
+            // Action-first: pick a target and launch. Reference config lives at the bottom.
+            targetSection
+            accountSection
+            appearanceSection
+            consoleSection
+            debugSection
+            configSection
+        }
+        .safeAreaInset(edge: .bottom) { launchBar }
+    }
+
+    /// Two columns: the settings with Launch under them on the left, and the console as tall
+    /// as the screen on the right, so a wide screen shows more log instead of wider rows.
+    private var wideLayout: some View {
+        HStack(alignment: .top, spacing: 0) {
+            Form {
+                targetSection
+                accountSection
+                appearanceSection
+                debugSection
+                configSection
+            }
+            .frame(maxWidth: 420)
+            .safeAreaInset(edge: .bottom) { launchBar }
+
+            consolePane
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: Sections
@@ -289,33 +328,73 @@ struct MainSimulatorView: View {
 
     private var consoleSection: some View {
         Section {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 2) {
-                        ForEach(filteredEntries) { entry in
-                            Text("[\(timeString(entry.date))] \(entry.type.prefix) \(entry.message)")
-                                .font(.system(.footnote, design: .monospaced))
-                                .foregroundStyle(entry.type.color)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .id(entry.id)
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
+            consoleLog
                 .frame(height: 280)
-                .textSelection(.enabled)
-                .onChange(of: filteredEntries.count) { _ in
-                    guard autoScroll, let last = filteredEntries.last else { return }
-                    withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
-                }
-            }
         } header: {
+            consoleHeader
+        }
+    }
+
+    /// The console as a card of its own beside the settings, filling the column's height.
+    private var consolePane: some View {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Console")
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
                 Spacer()
                 consoleToolbar
             }
-            .textCase(nil)
+            .padding(.horizontal, 20)
+
+            consoleLog
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(.secondarySystemGroupedBackground),
+                            in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        .padding(.bottom, 16)
+        .padding(.trailing, 20)
+    }
+
+    private var consoleHeader: some View {
+        HStack {
+            Text("Console")
+            Spacer()
+            consoleToolbar
+        }
+        .textCase(nil)
+    }
+
+    private var consoleLog: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(filteredEntries) { entry in
+                        Text("[\(timeString(entry.date))] \(entry.type.prefix) \(entry.message)")
+                            .font(.system(.footnote, design: .monospaced))
+                            .foregroundStyle(entry.type.color)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .id(entry.id)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            .textSelection(.enabled)
+            // The log is rebuilt when the layout switches (fold / unfold): land on the newest line.
+            .onAppear { scrollToNewest(proxy, animated: false) }
+            .onChange(of: filteredEntries.count) { _ in
+                scrollToNewest(proxy, animated: true)
+            }
+        }
+    }
+
+    private func scrollToNewest(_ proxy: ScrollViewProxy, animated: Bool) {
+        guard autoScroll, let last = filteredEntries.last else { return }
+        if animated {
+            withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+        } else {
+            proxy.scrollTo(last.id, anchor: .bottom)
         }
     }
 
@@ -532,17 +611,16 @@ struct MainSimulatorView: View {
         }
     }
 
-    /// Pins the Launch button to the bottom safe-area inset. Kept separate so
-    /// `navContainer` can attach it inside the navigation chrome.
+    /// NavigationStack where available, a stack-style NavigationView below iOS 16.
     @ViewBuilder
     private func navContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         if #available(iOS 16.0, *) {
             NavigationStack {
-                content().safeAreaInset(edge: .bottom) { launchBar }
+                content()
             }
         } else {
             NavigationView {
-                content().safeAreaInset(edge: .bottom) { launchBar }
+                content()
             }
             .navigationViewStyle(.stack)
         }
@@ -565,10 +643,12 @@ private struct LaunchButtonStyle: ViewModifier {
 /// Hosts `MainSimulatorView` and presents the UIKit fullscreen WebView so the
 /// controller keeps full ownership of its present/dismiss lifecycle.
 final class MainSimulatorHostingController: UIViewController {
+    private let console = ConsoleStore()
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        let root = MainSimulatorView(onLaunch: { [weak self] config in
+        let root = MainSimulatorView(console: console, onLaunch: { [weak self] config in
             self?.presentFullscreen(config)
         })
         let host = UIHostingController(rootView: root)
@@ -590,6 +670,9 @@ final class MainSimulatorHostingController: UIViewController {
             apiEndpoint: config.endpoint,
             credentials: config.credentials
         )
+        vc.onLog = { [weak console] message, type in
+            DispatchQueue.main.async { console?.log(message, type: type) }
+        }
         vc.modalPresentationStyle = .fullScreen
         vc.modalTransitionStyle = .coverVertical
         present(vc, animated: true)
