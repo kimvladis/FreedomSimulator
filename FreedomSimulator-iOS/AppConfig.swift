@@ -12,7 +12,14 @@ struct AppConfig {
     
     /// The only web target: the Freedom mini-app. Prod apollo is VPN-only since OPS-66
     /// (miniapp.freedomgpt.kz is closed).
-    static let miniAppURL = "https://apollo.int.freedomgpt.kz/"
+    static let defaultMiniAppURL = "https://apollo.int.freedomgpt.kz/"
+
+    /// `defaultMiniAppURL`, unless FREEDOM_MINIAPP_URL is set in the scheme's environment, e.g.
+    /// the local bridge stand (tools/bridge-stand) at http://localhost:8765/.
+    static var miniAppURL: String {
+        let override = ProcessInfo.processInfo.environment["FREEDOM_MINIAPP_URL"] ?? ""
+        return override.isEmpty ? defaultMiniAppURL : override
+    }
 
     /// Token endpoint used when the xcconfig doesn't set FREEDOM_API_ENDPOINT: hermes's
     /// named-account login (FAIA-1865); generate-token has no route outside the cluster.

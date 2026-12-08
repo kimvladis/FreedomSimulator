@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridge test</title>
+<style>
+  body { font: 14px -apple-system, Roboto, sans-serif; margin: 16px; background: #fff; color: #111; }
+  h1 { font-size: 18px; }
+  .row { padding: 6px 0; border-bottom: 1px solid #eee; }
+  .ok { color: #1b7f3b; } .bad { color: #b3261e; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 11px; background: #f4f4f4; padding: 8px; }
+</style>
+</head>
+<body>
+<h1>Freedom bridge test</h1>
+<div id="rows"></div>
+<pre id="out">running…</pre>
+<script>
+  var results = { startedAt: new Date().toISOString(), query: location.search };
+  function row(name, ok, detail) {
+    results[name] = { ok: ok, detail: detail };
+    var div = document.createElement('div');
+    div.className = 'row ' + (ok ? 'ok' : 'bad');
+    div.textContent = (ok ? '✓ ' : '✗ ') + name + ': ' + (typeof detail === 'string' ? detail : JSON.stringify(detail));
+    document.getElementById('rows').appendChild(div);
+  }
+  function withTimeout(p, ms) {
+    return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout ' + ms + 'ms')); }, ms); })]);
+  }
+
+  // Present before any page script: injected at document start.
+  row('injected before page scripts', typeof window.FreedomApp === 'object' && typeof window.FreedomApp.authorize === 'function',
+      Object.keys(window.FreedomApp || {}).join(','));
+  row('config', !!window.__FREEDOM_MOCK_CONFIG__, window.__FREEDOM_MOCK_CONFIG__ || null);
+
+  window.addEventListener('load', async function () {
+    var authEvent = null;
+    window.addEventListener('freedomnative#authsuccess', function (e) { authEvent = e.detail; });
+    FreedomApp.closeSplashScreen();
+
+    try {
+      var token = await withTimeout(FreedomApp.authorize(), 15000);
+      row('authorize()', /^stub-token-/.test(token) && authEvent === token, { token: token, event: authEvent });
+    } catch (e) { row('authorize()', false, e.message); }
+
+    try {
+      var dyn = new Promise(function (res) { FreedomWebApp.dynamicApiResult = res; });
+      FreedomApp.dynamicApi('POST', 'https://stub.invalid/money-transfer/phone/search',
+          { 'Content-Type': 'application/json' }, JSON.stringify({ phone: '77011234567' }));
+      var text = await withTimeout(dyn, 10000);
+      var parsed = JSON.parse(text);
+      row('dynamicApi() bundled mock', !!parsed.shortName, parsed);
+    } catch (e) { row('dynamicApi() bundled mock', false, e.message); }
+
+    try {
+      var contacts = new Promise(function (res) { FreedomWebApp.onContactsResult = res; });
+      FreedomApp.searchContacts('Bridge');
+      var list = await withTimeout(contacts, 20000);
+      row('searchContacts()', Array.isArray(list), list);
+    } catch (e) { row('searchContacts()', false, e.message); }
+
+    results.finishedAt = new Date().toISOString();
+    document.getElementById('out').textContent = JSON.stringify(results, null, 2);
+    fetch('/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(results) });
+  });
+</script>
+</body>
+</html>

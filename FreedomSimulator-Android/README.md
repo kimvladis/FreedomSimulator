@@ -94,7 +94,11 @@ Nothing is copied between the apps: Gradle adds `../Shared/bridge` and
 `../FreedomSimulator-iOS/Mocks` as assets directories, and the iOS target bundles
 `Shared/bridge/freedom-bridge.js` as a resource. Change the bridge in that one file.
 
-## Not done yet
+## Checking the bridge
 
-- No instrumented (on-device) tests; JVM unit tests cover mock matching, phone matching and the
-  file input's accept types.
+[`tools/bridge-stand`](../tools/bridge-stand/README.md) serves a test page and a stub hermes
+login on the Mac; build with its addresses and the page checks injection, `authorize()`,
+`dynamicApi()` and `searchContacts()` on the emulator, no VPN or real account needed.
+
+There are no instrumented (on-device) tests yet; JVM unit tests cover mock matching, phone
+matching and the file input's accept types.
