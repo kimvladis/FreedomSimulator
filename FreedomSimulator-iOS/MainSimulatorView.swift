@@ -242,27 +242,53 @@ struct MainSimulatorView: View {
             debugSection
             configSection
         }
-        .safeAreaInset(edge: .bottom) { launchBar }
+        .safeAreaInset(edge: .bottom) {
+            launchButton
+                .padding(.horizontal)
+                .padding(.vertical, 10)
+                .background(.bar)
+        }
     }
 
-    /// Two columns: the settings with Launch under them on the left, and the console as tall
-    /// as the screen on the right, so a wide screen shows more log instead of wider rows.
+    /// Two halves split at the middle of the screen, which on the unfolded iPhone Duo is the
+    /// fold: the settings with Launch under them on one panel, the console on the other. The
+    /// console's controls are toolbar items, so the Duo shows them in its vertical system bar
+    /// under the status icons and other phones in the navigation bar.
     private var wideLayout: some View {
-        HStack(alignment: .top, spacing: 0) {
-            Form {
-                targetSection
-                accountSection
-                appearanceSection
-                debugSection
-                configSection
-            }
-            .frame(maxWidth: 420)
-            .safeAreaInset(edge: .bottom) { launchBar }
+        GeometryReader { proxy in
+            // Halve the whole display rather than the safe area: the Duo's vertical bar makes
+            // the side insets unequal, and the fold sits in the middle of the display.
+            let insets = proxy.safeAreaInsets
+            let half = (insets.leading + proxy.size.width + insets.trailing) / 2
+            HStack(alignment: .top, spacing: 0) {
+                Form {
+                    targetSection
+                    accountSection
+                    appearanceSection
+                    debugSection
+                    configSection
+                }
+                .modifier(SettingsColumnMargins())
+                .overlay(alignment: .top) { ListEdgeFade(edge: .top) }
+                .modifier(ColumnLaunchButton {
+                    // Lines the button up with the cards above it and, at the bottom, with
+                    // the console card beside it.
+                    launchButton
+                        .padding(.horizontal, 20)
+                        .padding(.top, 10)
+                        .padding(.bottom, launchBarBottomPadding)
+                })
+                .frame(width: max(0, half - insets.leading))
 
-            consolePane
+                consolePane
+            }
         }
         .background(Color(.systemGroupedBackground))
+        .modifier(PageColoredNavigationBar())
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) { consoleActions }
+        }
     }
 
     // MARK: Sections
@@ -336,16 +362,13 @@ struct MainSimulatorView: View {
     }
 
     /// The console as a card of its own beside the settings, filling the column's height.
+    /// Its controls live in the toolbar (see `wideLayout`).
     private var consolePane: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Console")
-                    .font(.headline)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                consoleToolbar
-            }
-            .padding(.horizontal, 20)
+            Text("Console")
+                .font(.headline)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 20)
 
             consoleLog
                 .padding(.horizontal, 12)
@@ -353,8 +376,9 @@ struct MainSimulatorView: View {
                 .background(Color(.secondarySystemGroupedBackground),
                             in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
+        .padding(.top, 10)
         .padding(.bottom, 16)
-        .padding(.trailing, 20)
+        .padding(.horizontal, 20)
     }
 
     private var consoleHeader: some View {
@@ -398,35 +422,46 @@ struct MainSimulatorView: View {
         }
     }
 
+    /// The console controls in a row, for the console's section header in the compact layout.
     private var consoleToolbar: some View {
         HStack(spacing: 18) {
-            Menu {
-                Picker("Filter", selection: $consoleFilter) {
-                    ForEach(ConsoleFilter.allCases) { Text($0.rawValue).tag($0) }
-                }
-            } label: {
-                Image(systemName: consoleFilter == .all
-                      ? "line.3.horizontal.decrease.circle"
-                      : "line.3.horizontal.decrease.circle.fill")
-            }
-
-            Toggle(isOn: $autoScroll) {
-                Image(systemName: "arrow.down.to.line")
-            }
-            .toggleStyle(.button)
-
-            Button { copyLog() } label: { Image(systemName: "doc.on.doc") }
-
-            if #available(iOS 16.0, *) {
-                ShareLink(item: console.plainText(filter: consoleFilter)) {
-                    Image(systemName: "square.and.arrow.up")
-                }
-            }
-
-            Button(role: .destructive) { console.clear() } label: { Image(systemName: "trash") }
+            consoleActions
         }
+        .labelStyle(.iconOnly)
         .imageScale(.large)
         .font(.body)
+    }
+
+    /// The console controls as separate views, so the wide layout can make each one a toolbar
+    /// item. They carry titles for VoiceOver and for the overflow menu when the bar is short.
+    @ViewBuilder
+    private var consoleActions: some View {
+        Menu {
+            Picker("Filter", selection: $consoleFilter) {
+                ForEach(ConsoleFilter.allCases) { Text($0.rawValue).tag($0) }
+            }
+        } label: {
+            Label("Filter", systemImage: consoleFilter == .all
+                  ? "line.3.horizontal.decrease.circle"
+                  : "line.3.horizontal.decrease.circle.fill")
+        }
+
+        Toggle(isOn: $autoScroll) {
+            Label("Auto-scroll", systemImage: "arrow.down.to.line")
+        }
+        .toggleStyle(.button)
+
+        Button { copyLog() } label: { Label("Copy log", systemImage: "doc.on.doc") }
+
+        if #available(iOS 16.0, *) {
+            ShareLink(item: console.plainText(filter: consoleFilter)) {
+                Label("Share log", systemImage: "square.and.arrow.up")
+            }
+        }
+
+        Button(role: .destructive) { console.clear() } label: {
+            Label("Clear log", systemImage: "trash")
+        }
     }
 
     private var debugSection: some View {
@@ -451,7 +486,7 @@ struct MainSimulatorView: View {
 
     // MARK: Launch bar (pinned)
 
-    private var launchBar: some View {
+    private var launchButton: some View {
         Button(action: launch) {
             VStack(spacing: 2) {
                 Label("Launch", systemImage: "play.fill")
@@ -465,9 +500,6 @@ struct MainSimulatorView: View {
         }
         .modifier(LaunchButtonStyle())
         .disabled(launchURL == nil || !credentials.isComplete)
-        .padding(.horizontal)
-        .padding(.vertical, 10)
-        .background(.bar)
     }
 
     // MARK: Derived values
@@ -623,6 +655,88 @@ struct MainSimulatorView: View {
                 content()
             }
             .navigationViewStyle(.stack)
+        }
+    }
+}
+
+/// A 20 pt margin between the settings cards and the middle of the screen, matching the
+/// console card's on the other side, so the gap between the columns sits evenly on the fold.
+/// Left alone, the Form drops this margin on the unfolded iPhone Duo and its cards run into
+/// the fold. Only the trailing edge: the leading one keeps the system margin, which also
+/// clears a leading safe area inset such as the Dynamic Island in landscape.
+private struct SettingsColumnMargins: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content.contentMargins(.trailing, 20, for: .scrollContent)
+        } else {
+            content
+        }
+    }
+}
+
+/// A short fade at one end of the settings list in the two-column layout, so the cards run out
+/// softly under the navigation bar and at the Launch button instead of being cut off by a line.
+private struct ListEdgeFade: View {
+    let edge: VerticalEdge
+
+    var body: some View {
+        let page = Color(.systemGroupedBackground)
+        let outer: UnitPoint = edge == .top ? .top : .bottom
+        let inner: UnitPoint = edge == .top ? .bottom : .top
+        LinearGradient(colors: [page, page.opacity(0)], startPoint: outer, endPoint: inner)
+            .frame(height: 16)
+            .allowsHitTesting(false)
+    }
+}
+
+/// The two-column layout's padding under the Launch button. It lines the button's bottom up with
+/// the console card's, and below the button the page is solid.
+private let launchBarBottomPadding: CGFloat = 16
+
+/// Pins the Launch button to the bottom of the settings column in the two-column layout, with no
+/// bar behind it: a bar would end mid-screen at the column's edge as a box with hard edges.
+/// On iOS 26+ the button floats as glass and the list scrolls on under it. Behind the button the
+/// cards fade into the page, so they dissolve under the glass instead of showing below it.
+/// Earlier systems have no glass, so there the button sits under the list.
+private struct ColumnLaunchButton<Bar: View>: ViewModifier {
+    @ViewBuilder var bar: () -> Bar
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            let page = Color(.systemGroupedBackground)
+            content.safeAreaBar(edge: .bottom) {
+                bar()
+                    .background {
+                        VStack(spacing: 0) {
+                            // From clear a little above the button to the page at its bottom edge.
+                            LinearGradient(colors: [page.opacity(0), page], startPoint: .top, endPoint: .bottom)
+                            // Below the button, down to the bottom of the screen.
+                            page.frame(height: launchBarBottomPadding)
+                                .background(page.ignoresSafeArea(edges: .bottom))
+                        }
+                        .padding(.top, -20)
+                    }
+            }
+        } else {
+            VStack(spacing: 0) {
+                content.overlay(alignment: .bottom) { ListEdgeFade(edge: .bottom) }
+                bar()
+            }
+        }
+    }
+}
+
+/// Gives the navigation bar of the two-column layout the page's colour across the whole width.
+/// Otherwise iOS shades the bar only behind the scrolled settings list: a box over that column
+/// that ends with a hard edge in the middle of the screen.
+private struct PageColoredNavigationBar: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *) {
+            content
+                .toolbarBackground(Color(.systemGroupedBackground), for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+        } else {
+            content
         }
     }
 }
