@@ -2,6 +2,23 @@ import UIKit
 import WebKit
 import AVFoundation
 import CoreLocation
+import SafariServices
+
+extension UIViewController {
+    /// FreedomApp.navigate / openInBrowser: the superapp opens a partner page (a payment page) in
+    /// its in-app browser over the mini-app; here that is SFSafariViewController. Only http(s):
+    /// anything else is logged and dropped, as the web app's own URL filter does.
+    func openInAppBrowser(_ raw: String?, log: (String, FreedomLogType) -> Void) {
+        guard let raw, let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
+              scheme == "https" || scheme == "http", url.host?.isEmpty == false else {
+            log("❌ openUrl: not an http(s) link", .error)
+            return
+        }
+        log("🌐 openUrl: \(scheme)://\(url.host ?? "") in the in-app browser", .info)
+        let top = presentedViewController ?? self
+        top.present(SFSafariViewController(url: url), animated: true)
+    }
+}
 
 class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, FreedomBridgeDelegate, CLLocationManagerDelegate {
     private let initialURL: URL
@@ -452,6 +469,16 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
         }
     }
 
+    // MARK: - WKUIDelegate (window.open)
+
+    /// window.open(url, "_blank"): the A2UI Button with href (a payment link) opens this way,
+    /// not through FreedomApp.navigate. Without this delegate method WKWebView drops the call.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        openInAppBrowser(navigationAction.request.url?.absoluteString) { self.logToConsole($0, type: $1) }
+        return nil
+    }
+
     // MARK: - WKUIDelegate (Media Capture)
     @available(iOS 15.0, *)
     func webView(_ webView: WKWebView,
@@ -586,6 +613,8 @@ class FullscreenWebViewController: UIViewController, WKNavigationDelegate, WKUID
                     let script = "(function(){ if(window.FreedomWebApp && typeof window.FreedomWebApp.onContactsResult==='function'){ window.FreedomWebApp.onContactsResult(\(json)); } })();"
                     self.webView.evaluateJavaScript(script, completionHandler: nil)
                 }
+            } else if action == "openUrl" {
+                openInAppBrowser(data["url"] as? String) { self.logToConsole($0, type: $1) }
             }
         }
     }

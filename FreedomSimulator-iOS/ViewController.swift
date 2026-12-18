@@ -749,6 +749,15 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         }
     }
 
+    // MARK: - WKUIDelegate (window.open)
+
+    /// window.open(url, "_blank") from the page: the in-app browser, as in FullscreenWebViewController.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        openInAppBrowser(navigationAction.request.url?.absoluteString) { self.logToConsole($0, type: $1) }
+        return nil
+    }
+
     // MARK: - WKUIDelegate (Media Capture)
     @available(iOS 15.0, *)
     func webView(_ webView: WKWebView,
@@ -867,6 +876,8 @@ class IosViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
                         else { self.logToConsole("✅ searchContacts result delivered", type: .success) }
                     }
                 }
+            } else if action == "openUrl" {
+                openInAppBrowser(data["url"] as? String) { self.logToConsole($0, type: $1) }
             } else {
                 logToConsole("ℹ️ freedomNative: unsupported action '" + action + "'", type: .warning)
             }

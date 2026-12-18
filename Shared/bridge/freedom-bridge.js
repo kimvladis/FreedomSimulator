@@ -136,6 +136,26 @@
         }
     };
 
+    // navigate / openInBrowser: the superapp opens a link (a partner's payment page) in its
+    // in-app browser. Only the iOS simulator implements it (SFSafariViewController): without
+    // these the page falls back to window.open, which WKWebView drops. Android keeps that
+    // fallback, so the methods appear only where the iOS channel exists.
+    var iosHandlers = window.webkit && window.webkit.messageHandlers;
+    if (iosHandlers && iosHandlers.freedomNative) {
+        var openUrl = function (name) {
+            return function (url) {
+                nativeLog('FreedomApp.' + name + '() called: ' + url, 'info');
+                try {
+                    __post('freedomNative', { action: 'openUrl', url: String(url), timestamp: Date.now() });
+                } catch (e) {
+                    nativeLog('openUrl bridge not available: ' + e.message, 'warning');
+                }
+            };
+        };
+        freedomAppImpl.navigate = openUrl('navigate');
+        freedomAppImpl.openInBrowser = openUrl('openInBrowser');
+    }
+
     // Merge with an existing FreedomApp, and keep our APIs if page code overwrites it later.
     window.FreedomApp = Object.assign(window.FreedomApp || {}, freedomAppImpl);
     function ensureFreedomAppAPIs() {
