@@ -9,7 +9,7 @@ FREEDOM_API_ENDPOINT = https:/$()/hermes.int.freedomgpt.kz/api/auth/login
 FREEDOM_USE_NATIVE_FETCH = true
 
 // App Configuration
-PRODUCT_BUNDLE_IDENTIFIER = com.freedom-simulator.ios
+PRODUCT_BUNDLE_IDENTIFIER = com.kimvladis.freedom-simulator
 APP_DISPLAY_NAME = Freedom (Dev)
 
 // Build Settings

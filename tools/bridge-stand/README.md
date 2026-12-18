@@ -45,7 +45,7 @@ FREEDOM_API_ENDPOINT  http://localhost:8765/api/auth/login
 Or for an installed build, `SIMCTL_CHILD_` passes them through `simctl launch`:
 
 ```bash
-SIMCTL_CHILD_FREEDOM_MINIAPP_URL=http://localhost:8765/ SIMCTL_CHILD_FREEDOM_API_ENDPOINT=http://localhost:8765/api/auth/login xcrun simctl launch booted com.freedom-simulator.ios
+SIMCTL_CHILD_FREEDOM_MINIAPP_URL=http://localhost:8765/ SIMCTL_CHILD_FREEDOM_API_ENDPOINT=http://localhost:8765/api/auth/login xcrun simctl launch booted com.kimvladis.freedom-simulator
 ```
 
 Launching again without the variables goes back to the build's mini-app and endpoint. The
